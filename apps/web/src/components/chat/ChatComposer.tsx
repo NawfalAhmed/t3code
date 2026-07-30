@@ -37,6 +37,7 @@ import {
   useQuestionAttachmentPreparation,
 } from "../../questionAttachments";
 import type {
+  ProviderOptionSelection,
   KeybindingCommand,
   AssistantCitation,
   ComposerContextId,
@@ -412,6 +413,11 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
+import {
+  resolveProviderToggleEntries,
+  resolveProviderToggleTarget,
+  shouldUseProviderToggle,
+} from "./providerToggle";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
   const armed = Date.now() <= deadline.current;
@@ -654,7 +660,10 @@ export interface ChatComposerProps {
   onProviderModelSelect: (
     instanceId: ProviderInstanceId,
     model: string,
-    options?: { focusComposer?: boolean },
+    options?: {
+      focusComposer?: boolean;
+      modelOptions?: ReadonlyArray<ProviderOptionSelection> | undefined;
+    },
   ) => void;
   onOpenProviderSetup: (instanceId: ProviderInstanceId) => void;
   getModelDisabledReason: (instanceId: ProviderInstanceId, model: string) => string | null;
@@ -1417,6 +1426,49 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? selectedModelForPicker
       : (normalizeModelSlug(selectedModelForPicker, selectedProvider) ?? selectedModelForPicker);
   })();
+
+  // Codex <-> Claude is the most common model change, so the trigger flips provider
+  // directly and keeps the full picker behind a meta/ctrl-click. Started threads switch
+  // through a provider handoff; one that cannot hand off is locked to its provider icon.
+  const providerToggleEnabled = settings.composerProviderToggleEnabled;
+  const providerToggleEntries =
+    !providerToggleEnabled ||
+    multipleModelSelections !== null ||
+    providerCatalogPending ||
+    !shouldUseProviderToggle(selectedProvider, selectedModelForPickerWithCustomFallback)
+      ? null
+      : resolveProviderToggleEntries(providerInstanceEntries, selectedInstanceId, {
+          locked: lockedProvider !== null,
+        });
+  const onProviderToggle = ({ focusComposer = true } = {}) => {
+    if (!providerToggleEntries) return;
+    const target = resolveProviderToggleTarget({
+      entries: providerToggleEntries,
+      selectedInstanceId,
+      draftSelections: composerDraft.modelSelectionByProvider,
+      stickySelections: useComposerDraftStore.getState().stickyModelSelectionByProvider,
+    });
+    if (!target) return;
+    onProviderModelSelect(target.instanceId, target.model, {
+      modelOptions: target.options,
+      focusComposer,
+    });
+  };
+  const onProviderToggleStable = useStableCallback(onProviderToggle);
+  const setComposerDraftProviderModelOptions = useComposerDraftStore(
+    (store) => store.setProviderModelOptions,
+  );
+  const onModelReasoningOptionsChange = (
+    nextOptions: ReadonlyArray<ProviderOptionSelection> | undefined,
+  ) => {
+    setComposerDraftProviderModelOptions(composerDraftTarget, selectedProvider, nextOptions, {
+      instanceId: selectedInstanceId,
+      model: selectedModel,
+      persistSticky: true,
+    });
+    void applyThreadModelPick(composerDraftTarget);
+  };
+  const onModelReasoningOptionsChangeStable = useStableCallback(onModelReasoningOptionsChange);
 
   const [composerCursor, setComposerCursor] = useState(() => {
     const value = isLiteralPendingAnswer ? (activePendingProgress?.customAnswer ?? prompt) : prompt;
@@ -3390,6 +3442,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // The collapsed mobile web composer keeps a second controls row inside the card.
   const showInlineRestingControls = isComposerCollapsedMobile;
   const composerControlsHidden = showInlineRestingControls && !restingControlsVisible;
+  const composerProviderToggle =
+    providerToggleEntries && !composerControlsCollapsed
+      ? {
+          entries: providerToggleEntries,
+          onToggle: onProviderToggleStable,
+        }
+      : null;
   // Popovers and menus stack above app modals, so one left open would cover Settings or Usage.
   const composerMenusClosed = composerControlsHidden || hiddenThread || speechInput.freezesEditor;
   if (composerMenusClosed && isComposerModelPickerOpen) {
@@ -3442,13 +3501,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         reportedModelSelection={reportedModelSelection}
         promptUltrathink={promptUltrathink}
         onPromptEdit={editPromptFromTraitsStable}
+        onModelReasoningOptionsChange={onModelReasoningOptionsChangeStable}
+        providerToggleEnabled={providerToggleEnabled}
+        providerToggle={composerProviderToggle}
         compatibleRuntimeMode={compatibleRuntimeMode}
         defaultRuntimeMode={props.defaultRuntimeMode}
         compatibleRuntimeModeOptions={compatibleRuntimeModeOptions}
         handleRuntimeModeChange={handleRuntimeModeChange}
+        permissionsShownInStrip={props.permissionsShownInStrip}
         composerControlsCollapsed={composerControlsCollapsed}
         effortDisplay={settings.effortDisplay}
-        permissionsShownInStrip={props.permissionsShownInStrip}
         composerControlsHidden={composerMenusClosed}
         restingHiddenBlockCount={restingHiddenBlockCount}
         iconOnlyBlockCount={iconOnlyBlockCount}
@@ -5442,7 +5504,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               <div
                 data-chat-composer-footer="true"
                 className={cn(
-                  "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
+                  "relative flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-visible px-2 pb-2",
                   pendingUserInputs.length > 0 && "pt-2",
                   showMobilePendingAnswerActions &&
                     keys.length === 0 &&
@@ -5450,7 +5512,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     "hidden sm:flex",
                 )}
               >
-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                <div
+                  ref={attachExpandedComposerControls}
+                  data-chat-composer-controls="footer"
+                  data-chat-composer-footer-controls="true"
+                  className="relative flex min-w-0 flex-1 items-center gap-0.5"
+                >
+                  {composerControls}
+                </div>
                 {keys.length > 0 ? (
                   <Button
                     type="button"
@@ -5469,16 +5538,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   data-chat-composer-primary-actions-compact={
                     isComposerPrimaryActionsCompact ? "true" : "false"
                   }
-                  className="relative flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2"
+                  className="flex shrink-0 flex-nowrap items-center justify-end gap-2"
                 >
-                  <div
-                    ref={attachExpandedComposerControls}
-                    data-chat-composer-controls="footer"
-                    data-chat-composer-footer-controls="true"
-                    className={cn("relative flex min-w-0 flex-1 items-center justify-end gap-0.5")}
-                  >
-                    {composerControls}
-                  </div>
+                  {composerAttachButton}
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}

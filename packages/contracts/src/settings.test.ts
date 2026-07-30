@@ -172,6 +172,15 @@ describe("resolveIdleCompaction", () => {
   });
 });
 
+describe("ClientSettings composer provider toggle", () => {
+  it("defaults off and decodes explicit toggles", () => {
+    expect(decodeClientSettings({}).composerProviderToggleEnabled).toBe(false);
+    expect(decodeClientSettings({ composerProviderToggleEnabled: true })).toMatchObject({
+      composerProviderToggleEnabled: true,
+    });
+  });
+});
+
 describe("ClientSettings quit confirmation", () => {
   it.each([
     [true, "hold"],
