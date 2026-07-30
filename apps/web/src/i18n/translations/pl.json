@@ -24810,5 +24810,48 @@
   "03f05e395eb0ecad": "proaktywnie automatycznie otwórz subagenci agenci diff pull request pr prawy panel agent zakończenie",
   "b710817e16fd5c9e": "Wskaźnik",
   "9794da0d094bfb38": "Pokazuj poziom rozumowania w edytorze jako nazwę, na przykład Wysoki, jako słupki albo jako wskaźnik.",
-  "b94a127ce0ab6b5a": "wnioskowanie wysiłek myślenie słupki wykres wskaźnik słowo etykieta poziom edytor"
+  "b94a127ce0ab6b5a": "wnioskowanie wysiłek myślenie słupki wykres wskaźnik słowo etykieta poziom edytor",
+  "bfc76407fd07501b": "Poziom rozumowania jest ustawiony przez ultrathink w poleceniu",
+  "be2dbd746c94658f": "Bardzo wysoki",
+  "842ea98a8e89ddbb": "Wyłącz tryb szybki",
+  "f9e0885b2af03640": "Włącz tryb szybki",
+  "1ed53fe23750fac0": "Wyłącz kontekst 1M",
+  "eb9651ff05402f38": "Włącz kontekst 1M",
+  "1181f264865962f7": [
+    "Poziom rozumowania ",
+    ["level"],
+    " jest niedostępny dla modelu ",
+    ["model"]
+  ],
+  "e22bd4343bc88134": [["model"], ", poziom rozumowania ", ["level"]],
+  "0df2689e38802059": "Tryb szybki wyłączony",
+  "72983ec9156fc205": "Kontekst 1M włączony",
+  "0aaba03a9b02c46e": "Kontekst 1M wyłączony",
+  "3e38a1728bc3bed7": "Rozumowanie",
+  "10ace094e51cc9af": [["model"], ", ", ["reasoning"]],
+  "5a99e9a00ab8f15b": [
+    "Wybierz model i poziom rozumowania: ",
+    ["selection"],
+    ", tryb szybki i Ultracode włączone"
+  ],
+  "9a54f60754129bb6": [
+    "Wybierz model i poziom rozumowania: ",
+    ["selection"],
+    ", tryb szybki włączony"
+  ],
+  "c1510d8b55a13b2c": [
+    "Wybierz model i poziom rozumowania: ",
+    ["selection"],
+    ", Ultracode włączony"
+  ],
+  "1924d96dfc03cecb": ["Wybierz model i poziom rozumowania: ", ["selection"]],
+  "b242b18b1e0292fd": "Więcej opcji",
+  "928bdc2017ac20e7": [
+    "Przełącz na ",
+    ["provider"],
+    " · kliknij z ",
+    ["key"],
+    ", aby wyświetlić wszystkie modele"
+  ],
+  "bd2132586be86113": ["Przełącz na ", ["provider"]]
 }
