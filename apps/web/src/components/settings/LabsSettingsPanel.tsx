@@ -42,6 +42,7 @@ export function LabsSettingsPanel() {
         <BoringSidebarRow />
         <ThreadGroupsRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
+        <ComposerProviderToggleRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <WorkflowsRow />
@@ -146,6 +147,29 @@ function ThreadPopoutWindowsRow() {
             updateSettings({ threadPopoutWindowsEnabled: Boolean(checked) })
           }
           aria-label={gt`Thread pop-out windows`}
+        />
+      }
+    />
+  );
+}
+
+function ComposerProviderToggleRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("composer-provider-toggle")}
+      devicePreference
+      description={gt`Show a ${{ codex: "Codex" }} and ${{ claude: "Claude" }} toggle beside the model reasoning grid in the composer.`}
+      control={
+        <Switch
+          checked={settings.composerProviderToggleEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ composerProviderToggleEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Provider toggle`}
         />
       }
     />

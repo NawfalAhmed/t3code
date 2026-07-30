@@ -23184,5 +23184,38 @@
   "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "b710817e16fd5c9e": "Gauge",
   "9794da0d094bfb38": "Show reasoning effort in the composer as its name, such as High, as bars, or as a gauge.",
-  "b94a127ce0ab6b5a": "reasoning effort thinking bars graph gauge word label level composer"
+  "b94a127ce0ab6b5a": "reasoning effort thinking bars graph gauge word label level composer",
+  "bfc76407fd07501b": "Reasoning is controlled by ultrathink in the prompt",
+  "be2dbd746c94658f": "XHigh",
+  "842ea98a8e89ddbb": "Turn fast mode off",
+  "f9e0885b2af03640": "Turn fast mode on",
+  "1ed53fe23750fac0": "Turn 1M context off",
+  "eb9651ff05402f38": "Turn 1M context on",
+  "1181f264865962f7": [["level"], " reasoning is unavailable for ", ["model"]],
+  "e22bd4343bc88134": [["model"], ", ", ["level"], " reasoning"],
+  "0df2689e38802059": "Fast mode off",
+  "72983ec9156fc205": "1M context on",
+  "0aaba03a9b02c46e": "1M context off",
+  "3e38a1728bc3bed7": "Resonemang",
+  "10ace094e51cc9af": [["model"], ", ", ["reasoning"]],
+  "5a99e9a00ab8f15b": [
+    "Choose model and reasoning: ",
+    ["selection"],
+    ", fast mode on, Ultracode on"
+  ],
+  "9a54f60754129bb6": ["Choose model and reasoning: ", ["selection"], ", fast mode on"],
+  "c1510d8b55a13b2c": ["Choose model and reasoning: ", ["selection"], ", Ultracode on"],
+  "1924d96dfc03cecb": ["Choose model and reasoning: ", ["selection"]],
+  "b242b18b1e0292fd": "More options",
+  "928bdc2017ac20e7": ["Switch to ", ["provider"], " · ", ["key"], "-click for all models"],
+  "bd2132586be86113": ["Switch to ", ["provider"]],
+  "f22b0d659196f454": [
+    "Visar en växlare för ",
+    ["codex"],
+    " och ",
+    ["claude"],
+    " bredvid modell- och resonemangsrutnätet i inmatningsfältet."
+  ],
+  "2114355031896593": "Leverantörsväxlare",
+  "f30a5acc0d9d7850": "beta inmatning leverantör växlare byt codex claude modell resonemang rutnät"
 }

@@ -581,6 +581,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta popout pop out detach floating standalone thread window")],
     desktopOnly: true,
   },
+  {
+    id: "composer-provider-toggle",
+    title: msg("Provider toggle"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta composer provider toggle switch codex claude model reasoning grid")],
+  },
 
   {
     id: "tool-call-visibility",
