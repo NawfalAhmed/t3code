@@ -24853,5 +24853,22 @@
     ["key"],
     ", aby wyświetlić wszystkie modele"
   ],
-  "bd2132586be86113": ["Przełącz na ", ["provider"]]
+  "bd2132586be86113": ["Przełącz na ", ["provider"]],
+  "1d5a7c3c3031ba6b": [["window"], " — pozostało ", ["percent"], "%"],
+  "82a5b457c1eef420": [["window"], " — pozostało ", ["percent"], "%, reset ", ["reset"]],
+  "5fc3618d721529bc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " banked reset"],
+        "other": [["count"], " banked resets"]
+      }
+    ]
+  ],
+  "18986943ec101e60": [["provider"], ": ", ["windows"]],
+  "14eda0944bff9552": "5 godz.",
+  "b087151fe25ffe5f": "Tydzień",
+  "80c82c14798aa657": "Miesiąc",
+  "8761d9f2838d3f1e": "teraz"
 }

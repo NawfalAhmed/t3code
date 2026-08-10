@@ -23209,5 +23209,22 @@
   "1924d96dfc03cecb": ["Choose model and reasoning: ", ["selection"]],
   "b242b18b1e0292fd": "More options",
   "928bdc2017ac20e7": ["Switch to ", ["provider"], " · ", ["key"], "-click for all models"],
-  "bd2132586be86113": ["Switch to ", ["provider"]]
+  "bd2132586be86113": ["Switch to ", ["provider"]],
+  "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
+  "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
+  "5fc3618d721529bc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " banked reset"],
+        "other": [["count"], " banked resets"]
+      }
+    ]
+  ],
+  "18986943ec101e60": [["provider"], ": ", ["windows"]],
+  "14eda0944bff9552": "5hr",
+  "b087151fe25ffe5f": "Week",
+  "80c82c14798aa657": "Month",
+  "8761d9f2838d3f1e": "agora"
 }

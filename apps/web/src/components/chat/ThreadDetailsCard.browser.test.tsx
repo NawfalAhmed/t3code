@@ -62,9 +62,12 @@ function Card({
           layout: resolveChatCanvasLayout({ container, preview: null }),
           previewKey: null,
           measureDetailsCard: () => {},
+          detailsFooterHeight: 0,
+          measureDetailsFooter: () => {},
           detailsCardTopInset: 0,
           preferredDetailsCard: placement,
           detailsCardPlacement: inline ? placement : null,
+          composerBottom: null,
         }}
       >
         <ThreadDetailsCard

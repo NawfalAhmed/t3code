@@ -286,9 +286,12 @@ function Panel({
         layout: resolveChatCanvasLayout({ container, preview: null }),
         previewKey: null,
         measureDetailsCard: noop,
+        detailsFooterHeight: 0,
+        measureDetailsFooter: noop,
         detailsCardTopInset: 0,
         preferredDetailsCard: placement,
         detailsCardPlacement: placement,
+        composerBottom: null,
       }}
     >
       <ThreadDetailsPanel
