@@ -13311,5 +13311,13 @@
   "b242b18b1e0292fd": "Więcej opcji",
   "42a72a17c2a4533e": "Przełącz na {provider} · kliknij z {key}, aby wyświetlić wszystkie modele",
   "9baf82f709b023d4": "Przełącz na {provider}",
-  "e96ad788c35b63d3": "Istniejący worktree ({branch})"
+  "e96ad788c35b63d3": "Istniejący worktree ({branch})",
+  "4a7bb5db3ac1a6ca": "5 godz.",
+  "0fea261616d142a5": "Tydzień",
+  "04cbd627f2f78804": "Miesiąc",
+  "bc1388339eb289f9": "teraz",
+  "c13842e156133e16": "{window} — pozostało {percent}%",
+  "12341925a4199132": "{window} — pozostało {percent}%, reset {reset}",
+  "0fec319a8820e93a": "{count, plural, one {{count} dostępny reset} few {{count} dostępne resety} many {{count} dostępnych resetów} other {{count} dostępnego resetu}}",
+  "cb0852f8e19d3e46": "{provider}: {windows}"
 }

@@ -2138,6 +2138,7 @@ export default function ChatView(props: ChatViewProps) {
       resolveChatCanvasModel({
         measurements: selectCanvasMeasurements(state, rightPanelOpen),
         detailsCardMeasurement: state.detailsCardMeasurement,
+        detailsFooterHeight: state.detailsFooterHeight,
         threadRef: activeThreadRef,
         preview: canvasPreview,
         detailsCardInlineOpen: threadPanelInlineOpen,

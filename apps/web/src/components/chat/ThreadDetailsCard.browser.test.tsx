@@ -77,9 +77,12 @@ function Card({
           previewKey: null,
           registerTimeline: () => {},
           measureDetailsCard: () => {},
+          detailsFooterHeight: 0,
+          measureDetailsFooter: () => {},
           detailsCardTopInset: 0,
           preferredDetailsCard: placement,
           detailsCardPlacement: inline ? placement : null,
+          composerBottom: null,
         }}
       >
         <ThreadDetailsCard
@@ -254,6 +257,9 @@ it("keeps the repository list reachable after Show more expands it", async () =>
           previewKey: null,
           registerTimeline: () => {},
           measureDetailsCard: () => {},
+          detailsFooterHeight: 0,
+          measureDetailsFooter: () => {},
+          composerBottom: null,
           detailsCardTopInset: 0,
           preferredDetailsCard: placement,
           detailsCardPlacement: placement,
