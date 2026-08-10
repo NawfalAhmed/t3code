@@ -25031,5 +25031,24 @@
     " obok siatki modeli i rozumowania w polu wpisywania."
   ],
   "2114355031896593": "Przełącznik dostawcy",
-  "f30a5acc0d9d7850": "beta pole wpisywania przełącznik dostawcy codex claude model rozumowanie siatka"
+  "f30a5acc0d9d7850": "beta pole wpisywania przełącznik dostawcy codex claude model rozumowanie siatka",
+  "1d5a7c3c3031ba6b": [["window"], " — pozostało ", ["percent"], "%"],
+  "82a5b457c1eef420": [["window"], " — pozostało ", ["percent"], "%, reset ", ["reset"]],
+  "5fc3618d721529bc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " banked reset"],
+        "other": [["count"], " banked resets"]
+      }
+    ]
+  ],
+  "18986943ec101e60": [["provider"], ": ", ["windows"]],
+  "14eda0944bff9552": "5 godz.",
+  "b087151fe25ffe5f": "Tydzień",
+  "80c82c14798aa657": "Miesiąc",
+  "8761d9f2838d3f1e": "teraz",
+  "ccbbd7fdbdae8616": [["window"], " — wykorzystano ", ["percent"], "%"],
+  "b06b62eb956a0996": [["window"], " — wykorzystano ", ["percent"], "%, reset ", ["reset"]]
 }

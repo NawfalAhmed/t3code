@@ -22178,5 +22178,24 @@
     " 전환 버튼을 표시합니다."
   ],
   "2114355031896593": "프로바이더 전환",
-  "f30a5acc0d9d7850": "베타 작성기 프로바이더 전환 스위치 codex claude 모델 추론 그리드"
+  "f30a5acc0d9d7850": "베타 작성기 프로바이더 전환 스위치 codex claude 모델 추론 그리드",
+  "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
+  "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
+  "5fc3618d721529bc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " banked reset"],
+        "other": [["count"], " banked resets"]
+      }
+    ]
+  ],
+  "18986943ec101e60": [["provider"], ": ", ["windows"]],
+  "14eda0944bff9552": "5hr",
+  "b087151fe25ffe5f": "Week",
+  "80c82c14798aa657": "Month",
+  "8761d9f2838d3f1e": "지금",
+  "ccbbd7fdbdae8616": [["window"], " ", ["percent"], "% 사용"],
+  "b06b62eb956a0996": [["window"], " ", ["percent"], "% 사용, ", ["reset"], "에 초기화"]
 }

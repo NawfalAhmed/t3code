@@ -23376,5 +23376,24 @@
     " junto a la cuadrícula de modelos y razonamiento en el compositor."
   ],
   "2114355031896593": "Selector de proveedor",
-  "f30a5acc0d9d7850": "beta compositor selector proveedor cambiar codex claude modelo razonamiento cuadrícula"
+  "f30a5acc0d9d7850": "beta compositor selector proveedor cambiar codex claude modelo razonamiento cuadrícula",
+  "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
+  "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
+  "5fc3618d721529bc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " banked reset"],
+        "other": [["count"], " banked resets"]
+      }
+    ]
+  ],
+  "18986943ec101e60": [["provider"], ": ", ["windows"]],
+  "14eda0944bff9552": "5hr",
+  "b087151fe25ffe5f": "Week",
+  "80c82c14798aa657": "Month",
+  "8761d9f2838d3f1e": "ahora",
+  "ccbbd7fdbdae8616": [["window"], " ", ["percent"], " % usado"],
+  "b06b62eb956a0996": [["window"], " ", ["percent"], " % usado, se restablece ", ["reset"]]
 }
