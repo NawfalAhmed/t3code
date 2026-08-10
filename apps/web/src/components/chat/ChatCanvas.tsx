@@ -11,6 +11,7 @@ import {
 } from "./canvasStore";
 import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
 import { observeResize } from "../../lib/observeResize";
+import { DRAFT_HERO_TRANSITION_ANIMATION_ID } from "./draftHeroTransition";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
 function panelWidthTransitions(element: HTMLElement) {
@@ -81,6 +82,7 @@ export function ChatCanvas({
   const [timelineElement, registerTimeline] = useState<HTMLElement | null>(null);
   const measurements = useStore(store, (state) => selectCanvasMeasurements(state, rightPanelOpen));
   const detailsCardMeasurement = useStore(store, (state) => state.detailsCardMeasurement);
+  const detailsFooterHeight = useStore(store, (state) => state.detailsFooterHeight);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes canvas, find bar and timeline resizes and writes the measurements to the canvas store
   useLayoutEffect(() => {
     const element = elementRef.current;
@@ -90,6 +92,10 @@ export function ChatCanvas({
     if (!element || !probe || !htmlPreviewProbe || !detailsCardProbe) return;
     const findBar =
       detailsCardTopInset > 0 ? element.querySelector<HTMLElement>("[data-thread-find-bar]") : null;
+    const composerSurface =
+      composerOverlayElement?.querySelector<HTMLElement>(
+        '[data-chat-composer-main-surface="true"]',
+      ) ?? null;
     let disposed = false;
     // Seeking forces layout, so it runs once when a transition starts, not every frame.
     let transitionWidths:
@@ -97,6 +103,14 @@ export function ChatCanvas({
           NonNullable<ChatCanvasMeasurements["transition"]>)
       | null = null;
     const measure = () => {
+      // The draft hero FLIP moves the composer by transform, which no resize reports, so measure again where it lands.
+      for (const animation of composerOverlayElement?.getAnimations?.({ subtree: true }) ?? []) {
+        if (animation.id !== DRAFT_HERO_TRANSITION_ANIMATION_ID) continue;
+        animation.finished.then(
+          () => !disposed && measure(),
+          () => undefined,
+        );
+      }
       const width = element.clientWidth;
       const transitions = panelWidthTransitions(element);
       if (
@@ -130,6 +144,7 @@ export function ChatCanvas({
       }
       const canvasBounds = element.getBoundingClientRect();
       const findBarBounds = findBar?.getBoundingClientRect();
+      const composerBounds = composerSurface?.getBoundingClientRect();
       const styles = getComputedStyle(probe);
       store.getState().setMeasurements(
         {
@@ -153,6 +168,8 @@ export function ChatCanvas({
           minChatWidth: Number.parseFloat(styles.minWidth),
           detailsCardWidth: Number.parseFloat(getComputedStyle(detailsCardProbe).width),
           composerHeight: composerOverlayElement?.getBoundingClientRect().height ?? 0,
+          // Reserve a fixed 32px for the context strip without observing its layout.
+          composerBottom: composerBounds ? composerBounds.bottom + 32 - canvasBounds.top : null,
           timelineGutter: timelineElement
             ? (timelineElement.offsetWidth - timelineElement.clientWidth) / 2
             : 0,
@@ -189,6 +206,7 @@ export function ChatCanvas({
   const model = resolveChatCanvasModel({
     measurements,
     detailsCardMeasurement,
+    detailsFooterHeight,
     threadRef,
     preview,
     detailsCardInlineOpen,
@@ -199,9 +217,12 @@ export function ChatCanvas({
     layout: model.layout,
     previewKey: preview?.key ?? null,
     measureDetailsCard: store.getState().measureDetailsCard,
+    detailsFooterHeight,
+    measureDetailsFooter: store.getState().measureDetailsFooter,
     detailsCardTopInset: model.detailsCardTopInset,
     preferredDetailsCard: model.preferredDetailsCard,
     detailsCardPlacement: model.detailsCardPlacement,
+    composerBottom: model.composerBottom,
   };
   const { layout } = context;
   const frame = layout.overlapsChat ? layout.frame : null;

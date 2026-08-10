@@ -20,6 +20,7 @@ const measurements = (width: number, height = 900): ChatCanvasMeasurements => ({
   minChatWidth: 640,
   detailsCardWidth: 280,
   composerHeight: 180,
+  composerBottom: null,
   timelineGutter: 0,
   findBar: null,
 });
@@ -162,6 +163,27 @@ describe("chat canvas model", () => {
         });
       }
     });
+  });
+
+  it("keeps the details card inline when its footer lifts a preview into it", () => {
+    const resolve = (detailsFooterHeight: number) =>
+      resolveChatCanvasModel({
+        measurements: { ...measurements(1100, 600), composerHeight: 150, composerBottom: 580 },
+        detailsCardMeasurement: { threadRef, width: 280, fullContentHeight: 200 },
+        detailsFooterHeight,
+        threadRef,
+        preview: {
+          key: "browser:one",
+          width: null,
+          position: null,
+          source: { width: 800, height: 1000 },
+        },
+        detailsCardInlineOpen: true,
+      });
+    // Popover mode unmounts the footer and zeroes its height, so a mode that depends on the
+    // height never settles and React stops the render loop with an error.
+    expect(resolve(0).detailsCardMode).toBe("inline");
+    expect(resolve(144).detailsCardMode).toBe("inline");
   });
 
   it("keeps state identity when a measurement repeats", () => {
