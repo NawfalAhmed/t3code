@@ -3,7 +3,10 @@ import { createStore } from "zustand";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
 import type { DetailsCardMeasurement } from "./ChatCanvasContext";
 import { resolveChatCanvasLayout, type ChatCanvasPreview } from "./chatCanvasLayout";
-import { resolveThreadDetailsCardLayout } from "./threadDetailsCardLayout";
+import {
+  resolveThreadDetailsCardLayout,
+  resolveThreadDetailsFooterLayout,
+} from "./threadDetailsCardLayout";
 
 interface CanvasEdges {
   readonly left: number;
@@ -21,6 +24,8 @@ export interface ChatCanvasMeasurements {
   readonly minChatWidth: number;
   readonly detailsCardWidth: number;
   readonly composerHeight: number;
+  /** The composer input's bottom edge in canvas coordinates; null while no composer is docked. */
+  readonly composerBottom: number | null;
   readonly timelineGutter: number;
   /** The find bar's box in canvas coordinates while it is shown. */
   readonly findBar: CanvasEdges | null;
@@ -38,8 +43,10 @@ interface ChatCanvasStoreState {
     readonly closed?: ChatCanvasMeasurements;
   };
   readonly detailsCardMeasurement: DetailsCardMeasurement | null;
+  readonly detailsFooterHeight: number;
   readonly setMeasurements: (next: ChatCanvasMeasurements, rightPanelOpen: boolean) => void;
   readonly measureDetailsCard: (next: DetailsCardMeasurement) => void;
+  readonly measureDetailsFooter: (height: number) => void;
 }
 
 const INITIAL_MEASUREMENTS: ChatCanvasMeasurements = {
@@ -51,6 +58,7 @@ const INITIAL_MEASUREMENTS: ChatCanvasMeasurements = {
   minChatWidth: 640,
   detailsCardWidth: 280,
   composerHeight: 0,
+  composerBottom: null,
   timelineGutter: 0,
   findBar: null,
 };
@@ -69,6 +77,7 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements) 
   a.minChatWidth === b.minChatWidth &&
   a.detailsCardWidth === b.detailsCardWidth &&
   a.composerHeight === b.composerHeight &&
+  a.composerBottom === b.composerBottom &&
   a.timelineGutter === b.timelineGutter &&
   sameEdges(a.findBar, b.findBar);
 
@@ -81,6 +90,7 @@ export const createChatCanvasStore = () =>
     measurements: INITIAL_MEASUREMENTS,
     measurementsByRightPanel: {},
     detailsCardMeasurement: null,
+    detailsFooterHeight: 0,
     setMeasurements: (next, rightPanelOpen) =>
       set((state) => {
         const key = rightPanelOpen ? "open" : "closed";
@@ -102,6 +112,10 @@ export const createChatCanvasStore = () =>
           ? state
           : { detailsCardMeasurement: next };
       }),
+    measureDetailsFooter: (height) =>
+      set((state) =>
+        state.detailsFooterHeight === height ? state : { detailsFooterHeight: height },
+      ),
   }));
 
 export type ChatCanvasStore = ReturnType<typeof createChatCanvasStore>;
@@ -112,12 +126,14 @@ export const selectCanvasMeasurements = (state: ChatCanvasStoreState, rightPanel
 export function resolveChatCanvasModel({
   measurements,
   detailsCardMeasurement,
+  detailsFooterHeight = 0,
   threadRef,
   preview,
   detailsCardInlineOpen,
 }: {
   measurements: ChatCanvasMeasurements;
   detailsCardMeasurement: DetailsCardMeasurement | null;
+  detailsFooterHeight?: number;
   /** The thread whose details card sits on the canvas; other threads' measurements are stale. */
   threadRef: ScopedThreadRef | null;
   preview: ChatCanvasPreview | null;
@@ -158,7 +174,24 @@ export function resolveChatCanvasModel({
             preferredDetailsCard.y + Math.min(measuredHeight ?? 0, preferredDetailsCard.height),
         }
       : null;
-  const resolveLayout = (card: typeof detailsCard) =>
+  const footerLayout =
+    detailsCardInlineOpen && preferredDetailsCard
+      ? resolveThreadDetailsFooterLayout({
+          placement: preferredDetailsCard,
+          footerHeight: detailsFooterHeight,
+          composerBottom: measurements.composerBottom,
+          frame: null,
+        })
+      : null;
+  const detailsFooter =
+    preferredDetailsCard && footerLayout?.visible
+      ? {
+          left: preferredDetailsCard.x,
+          right: preferredDetailsCard.x + preferredDetailsCard.width,
+          top: footerLayout.bottom - detailsFooterHeight,
+        }
+      : null;
+  const resolveLayout = (card: typeof detailsCard, footer: typeof detailsFooter) =>
     resolveChatCanvasLayout({
       container,
       preview,
@@ -169,8 +202,8 @@ export function resolveChatCanvasModel({
       composerHeight: measurements.composerHeight,
       detailsCard: card,
       findBar,
+      detailsFooter: footer,
     });
-  const layout = resolveLayout(detailsCardInlineOpen ? detailsCard : null);
   // A closed card reports the presentation it would open in; otherwise opening it under a
   // dragged preview lands inline, flips to a closed popover, and the click does nothing.
   // Before it has measured, it is assumed to fill its column.
@@ -183,17 +216,26 @@ export function resolveChatCanvasModel({
           bottom: preferredDetailsCard.y + preferredDetailsCard.height,
         }
       : null);
-  const openLayout =
-    detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard);
-  const detailsCardPlacement = resolveThreadDetailsCardLayout({
-    container,
-    narrowestWidth: measurements.narrowestWidth ?? measurements.width,
-    width: measurements.detailsCardWidth,
-    lane,
-    frame: openLayout.frame,
-    overlapsDetailsCard: openLayout.overlapsDetailsCard,
-    topInset: detailsCardTopInset,
-  });
+  const resolveWithFooter = (footer: typeof detailsFooter) => {
+    const layout = resolveLayout(detailsCardInlineOpen ? detailsCard : null, footer);
+    const openLayout =
+      detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard, footer);
+    const detailsCardPlacement = resolveThreadDetailsCardLayout({
+      container,
+      narrowestWidth: measurements.narrowestWidth ?? measurements.width,
+      width: measurements.detailsCardWidth,
+      lane,
+      frame: openLayout.frame,
+      overlapsDetailsCard: openLayout.overlapsDetailsCard,
+      topInset: detailsCardTopInset,
+    });
+    return { layout, detailsCardPlacement };
+  };
+  // The footer only mounts beside an inline card. If the preview it lifts pushed the card into
+  // popover mode, the footer would unmount, drop the preview back and remount, forever.
+  const footerResult = resolveWithFooter(detailsFooter);
+  const { layout, detailsCardPlacement } =
+    detailsFooter && !footerResult.detailsCardPlacement ? resolveWithFooter(null) : footerResult;
   const detailsCardMode: ThreadPanelPresentation = detailsCardPlacement ? "inline" : "popover";
   return {
     container,
@@ -203,5 +245,6 @@ export function resolveChatCanvasModel({
     preferredDetailsCard,
     detailsCardPlacement,
     detailsCardMode,
+    composerBottom: measurements.composerBottom,
   };
 }
