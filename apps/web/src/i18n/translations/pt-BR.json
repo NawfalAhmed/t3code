@@ -18882,9 +18882,6 @@
   "f225597751185044": "Executa um prompt automaticamente em um intervalo, em um horário fixo, uma vez em uma data definida ou quando um webhook é chamado.",
   "fa1c2d60bf41ddc8": "Reconecte este ambiente antes de salvar.",
   "28cb9f31f17a303f": "Esta tarefa agendada não existe mais.",
-  "5a3f881a6bc1c4ff": "Criar um novo worktree",
-  "3b91d2c532294f88": "Usar o checkout do projeto",
-  "08dfe6dcf5ae8c40": "Usar um checkout específico",
   "038b86fd8ba9a6aa": "Esta tarefa usa um intervalo legado abaixo de um minuto. Salvar o atualiza para pelo menos um minuto.",
   "2f3f300a16007bd8": "Agendamento",
   "ce1b005dfc83db03": "Em um horário",
@@ -23477,6 +23474,8 @@
   ],
   "2114355031896593": "Alternador de provedor",
   "f30a5acc0d9d7850": "beta compositor alternador provedor trocar codex claude modelo raciocínio grade",
+  "bc4ff95cf6497f0d": "No matching models.",
+  "d6d9fc563f9c484e": "in project",
   "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
   "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
   "5fc3618d721529bc": [
