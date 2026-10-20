@@ -12,6 +12,9 @@ import {
   Clock3Icon,
   CopyIcon,
   FlaskConicalIcon,
+  FolderGit2Icon,
+  FolderGitIcon,
+  FolderIcon,
   InboxIcon,
   MessageSquareIcon,
   MoreHorizontalIcon,
@@ -32,8 +35,11 @@ import type {
   ScheduledTaskThreadMode,
   ScheduledTaskUpsertInput,
   ScheduledTaskWebhookDeliverySummary,
+  ServerProvider,
+  ProviderOptionSelection,
   ThreadId,
 } from "@t3tools/contracts";
+import { createModelSelection } from "@t3tools/shared/model";
 import {
   DEFAULT_WEBHOOK_PROMPT,
   emptyWebhookFilterDraft,
@@ -85,7 +91,22 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
 import { usePaginatedBranches, useThreadSearch } from "../../state/queries";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
-import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
+import {
+  EMPTY_SERVER_PROVIDERS,
+  primaryServerKeybindingsAtom,
+  serverEnvironment,
+} from "../../state/server";
+import { collapseExpandedComposerCursor } from "../../composer-logic";
+import { useDictationShortcut } from "../../speech/useDictationShortcut";
+import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
+import { ComposerFloatingNotice } from "../chat/ComposerPrimaryActions";
+import {
+  ComposerDictationLevel,
+  ComposerDictationLevelPill,
+  ComposerSpeechControls,
+  ComposerSpeechNotice,
+} from "../chat/ComposerSpeechButton";
+import { VoiceInputSetup } from "../chat/VoiceInputSetup";
 import { threadFamilies } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { WorktreeBaseBranchPicker } from "../WorktreeBaseBranchPicker";
@@ -94,7 +115,7 @@ import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState
 import { ConnectionStatusDot, connectionPhaseDotClassName } from "../ConnectionStatusDot";
 import { AuthOrchestrationOperateScope, clampManagedRuntimeMode } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
-import { markdownProseDirection } from "~/textDirection";
+import { cn } from "~/lib/utils";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
@@ -125,9 +146,26 @@ import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from "../ui/men
 import { ToggleGroup, Toggle } from "../ui/toggle-group";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "../ui/empty";
 import { Skeleton } from "../ui/skeleton";
+import { ComposerContextLabel } from "../ComposerContextLabel";
+import { ComposerSelectControl } from "../chat/ComposerControl";
+import { ComposerSurface, composerMainSurfaceClassName } from "../chat/ComposerSurface";
+import {
+  ComposerPromptEditorTiptap as ComposerPromptEditor,
+  type ComposerPromptEditorHandle,
+} from "../ComposerPromptEditorTiptap";
+import { EMPTY_COMPOSER_CONTEXT_RECORDS } from "../composerContextPresentation";
+import { resolveProviderSkillsForCwd } from "@t3tools/client-runtime/providerSkills";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
-import { TraitsPicker } from "../chat/TraitsPicker";
-import { createModelSelection } from "@t3tools/shared/model";
+import { ModelMentionMenu, useModelMentionMenu } from "../chat/useModelMentionMenu";
+import { ComposerContextActionsContext } from "../composerContextActions";
+import { ComposerContextPermissions } from "../ComposerContextPermissions";
+import { resolveCompatibleRuntimeMode } from "../chat/runtimeModeConfig";
+import { readPromptUltrathink, type TraitsSelectionInput } from "../chat/TraitsPicker";
+import {
+  ComposerEffortColumn,
+  ComposerPickerFooter,
+  describeComposerEffort,
+} from "../chat/ComposerModelEffort";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -152,16 +190,14 @@ import {
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { useSearchableSetting } from "./settingsSearch";
-import {
-  SettingsPageContainer,
-  SettingsRow,
-  SettingsSection,
-  SETTINGS_PICKER_TRIGGER_CLASSNAME,
-} from "./settingsLayout";
+import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+const NO_PROMPT_SKILLS: ServerProvider["skills"] = [];
+
+function noop() {}
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const WEEKDAY_SHORT = [
@@ -191,6 +227,12 @@ const SCOPE_SUMMARY_TEMPLATES: Record<string, (values: { environments: string })
     "No tasks on": ({ environments }: { environments: string }) =>
       msg`No tasks on ${{ environments }}`,
   };
+
+const WORKSPACE_MODE_ICONS: Record<WorkspaceMode, typeof FolderIcon> = {
+  worktree: FolderGit2Icon,
+  root: FolderIcon,
+  existing_worktree: FolderGitIcon,
+};
 
 const EMPTY_DRAFT: DraftState = {
   editingId: null,
@@ -1414,7 +1456,7 @@ function ScheduledTaskEditorDialog({
       }}
     >
       {/* The form owns the draft so a keystroke re-renders it, not the dialog chrome. */}
-      <DialogPopup className="max-w-xl">
+      <DialogPopup className="max-w-2xl">
         <ScheduledTaskEditorForm
           initialEnvironmentId={initialEnvironmentId}
           task={task}
@@ -1715,6 +1757,118 @@ function ScheduledTaskEditorForm({
     shownInstanceId,
     shownModel,
   );
+  const supportedRuntimeModes = activeEntry?.snapshot.supportedRuntimeModes;
+  const { mode: runtimeMode } = resolveCompatibleRuntimeMode(
+    draft.runtimeMode,
+    supportedRuntimeModes,
+  );
+  const WorkspaceModeIcon = WORKSPACE_MODE_ICONS[draft.workspaceMode];
+  const selectModel = (
+    instanceId: ProviderInstanceId,
+    model: string,
+    options: ReadonlyArray<ProviderOptionSelection> | undefined,
+  ) => {
+    if (
+      options === undefined &&
+      instanceId === activeSelection?.instanceId &&
+      model === activeSelection.model
+    ) {
+      return;
+    }
+    setDraft((current) => ({
+      ...current,
+      modelSelection: createModelSelection(instanceId, model, options),
+    }));
+  };
+  const promptEditorRef = useRef<ComposerPromptEditorHandle>(null);
+  const promptFieldRef = useRef<HTMLDivElement>(null);
+  const [promptCursor, setPromptCursor] = useState(() => draft.prompt.length);
+  const modelMentions = useModelMentionMenu({
+    instanceEntries,
+    modelOptionsByInstance,
+    editorRef: promptEditorRef,
+    onReplace: (prompt, cursor) => {
+      setPromptCursor(cursor);
+      setDraft((current) => ({ ...current, prompt }));
+    },
+  });
+  // Model mention chips resolve against the task's machine, not the one showing this dialog.
+  const promptContextActions = {
+    environmentId,
+    expandImage: noop,
+    expandVideo: noop,
+    openFile: noop,
+    openMention: noop,
+    openPullRequest: noop,
+  };
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const speechOwnerKey = JSON.stringify(["scheduled-task", environmentId, draft.editingId ?? null]);
+  const speech = useEnvironmentSpeechInput({
+    environmentId,
+    projectId: selectedProject?.id ?? null,
+    projectName: selectedProject?.title ?? null,
+    ownerKey: speechOwnerKey,
+    disabled: saving,
+    readsActivity: false,
+    inlineSetup: true,
+    readDraft: () => {
+      const text = promptEditorRef.current?.readSnapshot().value ?? draft.prompt;
+      return {
+        text,
+        selection: promptEditorRef.current?.readSelectionRange() ?? {
+          start: text.length,
+          end: text.length,
+        },
+      };
+    },
+    commitDraft: (text, selection) => {
+      const cursor = collapseExpandedComposerCursor(text, selection.start);
+      setPromptCursor(cursor);
+      setDraft((current) => ({ ...current, prompt: text }));
+      window.requestAnimationFrame(() => promptEditorRef.current?.focusAt(cursor));
+    },
+  });
+  // Targeted, so the shortcut only dictates here while the prompt has focus.
+  const dictationShortcutLabel = useDictationShortcut({
+    keybindings,
+    speech,
+    disabled: saving,
+    terminalOpen: false,
+    modelPickerOpen: false,
+    targetRef: promptFieldRef,
+  });
+  const dictationCoversDraft =
+    !speech.draftHadText &&
+    (speech.state.phase === "recording" ||
+      speech.state.phase === "transcribing" ||
+      speech.state.phase === "post-processing");
+  const dictationLevelFloats =
+    speech.draftHadText &&
+    (speech.state.phase === "recording" || speech.state.phase === "transcribing");
+  const speechDownload = speech.state.phase === "idle" ? (speech.download ?? null) : null;
+  const promptSkills = activeEntry
+    ? resolveProviderSkillsForCwd(activeEntry.snapshot, selectedProject?.workspaceRoot)
+    : NO_PROMPT_SKILLS;
+  const editPrompt = (edit: (prompt: string) => string) =>
+    setDraft((current) => ({ ...current, prompt: edit(current.prompt) }));
+  const promptUltrathink = readPromptUltrathink(draft.prompt);
+  // Bound runs ignore the saved selection, so its effort is not shown or editable.
+  const traitsInput: TraitsSelectionInput | null =
+    activeEntry && activeSelection && !draft.threadId
+      ? {
+          provider: activeEntry.driverKind,
+          instanceId: activeSelection.instanceId,
+          models: activeEntry.models,
+          model: activeSelection.model,
+          includePlanAgent: selectsPlanAgent(activeSelection.options),
+          promptUltrathink,
+          onPromptEdit: editPrompt,
+          modelOptions: activeSelection.options ?? [],
+          onModelOptionsChange: (options) =>
+            selectModel(activeSelection.instanceId, activeSelection.model, options),
+        }
+      : null;
+  const effort = describeComposerEffort(traitsInput, settings.effortDisplay, "sm", messages);
 
   const reportFailure = (title: string, error: unknown) => {
     toastManager.add(
@@ -1738,12 +1892,11 @@ function ScheduledTaskEditorForm({
       automaticBaseRefLoading
     )
       return;
-    const selection = activeSelection;
     if (
       !draft.title.trim() ||
       !draft.prompt.trim() ||
       !projects.some((project) => project.id === selectedProjectId) ||
-      selection === null
+      activeSelection === null
     ) {
       reportFailure(gt`Scheduled task is incomplete`, gt`Add a title, prompt, project, and model.`);
       return;
@@ -1807,11 +1960,11 @@ function ScheduledTaskEditorForm({
       ...(draft.threadId === "" && draft.savedThreadId !== "" ? { unbindThread: true } : {}),
       ...(offersThreadModes ? { threadMode: draft.threadMode } : {}),
       workspaceStrategy,
-      modelSelection: selection,
-      // Tasks have no mode picker; a mode above the administrator's ceiling would fail every run.
+      modelSelection: activeSelection,
+      // A mode above the administrator's ceiling would fail every run.
       runtimeMode:
-        clampManagedRuntimeMode(environment?.serverConfig?.managedPolicy, draft.runtimeMode) ??
-        draft.runtimeMode,
+        clampManagedRuntimeMode(environment?.serverConfig?.managedPolicy, runtimeMode) ??
+        runtimeMode,
       interactionMode: draft.interactionMode,
       ...(offersGateScripts ? { gateScript: draft.gateScript.trim() || null } : {}),
       creationSource: "web",
@@ -1851,67 +2004,6 @@ function ScheduledTaskEditorForm({
               <T>Reconnect this environment before saving.</T>
             </p>
           ) : null}
-          <Field label={gt`Runs on`} htmlFor="scheduled-task-environment">
-            <Select
-              value={environmentId}
-              disabled={task !== null || saving}
-              onValueChange={(id) => {
-                const next = connectedEnvironments.find((entry) => entry.environmentId === id);
-                if (!next) return;
-                setEnvironmentId(next.environmentId);
-                setDraft((current) => ({
-                  ...unbindDraftFromThread(current),
-                  projectId: defaultScheduledTaskProjectId(projectsOn(next.environmentId), scope),
-                  modelSelection: null,
-                  baseRef: "",
-                  startFromOrigin: true,
-                  existingWorktreePath: "",
-                }));
-              }}
-            >
-              <SelectTrigger id="scheduled-task-environment" size="sm">
-                <SelectValue>
-                  <span className="flex items-center gap-2">
-                    <EnvironmentMachineIcon
-                      kind={resolveEnvironmentMachineKind(environment?.serverConfig ?? null)}
-                      className="size-4"
-                    />
-                    {environment?.label ?? gt`Unavailable environment`}
-                  </span>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectPopup>
-                {connectedEnvironments.map((entry) => {
-                  const { secondary } = settingsScopeEnvironmentLabels(
-                    entry,
-                    connectedEnvironments,
-                  );
-                  return (
-                    <SelectItem
-                      key={entry.environmentId}
-                      value={entry.environmentId}
-                      label={entry.label}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <EnvironmentMachineIcon
-                          kind={resolveEnvironmentMachineKind(entry.serverConfig)}
-                          className="size-4"
-                        />
-                        <span className="min-w-0">
-                          <span className="block truncate">{entry.label}</span>
-                          {secondary ? (
-                            <span className="block max-w-72 truncate text-xs text-muted-foreground">
-                              {secondary}
-                            </span>
-                          ) : null}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  );
-                })}
-              </SelectPopup>
-            </Select>
-          </Field>
           {tasksQuery.error ? (
             <p className="text-sm text-destructive" role="status">
               {tasksQuery.error}
@@ -1922,45 +2014,28 @@ function ScheduledTaskEditorForm({
               <T>This scheduled task no longer exists.</T>
             </p>
           ) : null}
+
           <Field label={gt`Name`} htmlFor="scheduled-task-title">
-            <Input
-              id="scheduled-task-title"
-              placeholder={gt`e.g. Check for Sentry issues`}
-              value={draft.title}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, title: event.target.value }))
-              }
-            />
-          </Field>
-
-          <ScheduledTaskDestination
-            environmentId={environmentId}
-            projectId={selectedProjectId}
-            threadId={draft.threadId ? (draft.threadId as ThreadId) : null}
-            threadMode={draft.threadMode}
-            // Without thread modes there is no way back to a new thread each run, so stay read-only.
-            disabled={saving || !connected || !offersThreadModes}
-            onSelect={(threadId) => setDraft((current) => ({ ...current, threadId }))}
-            onThreadModeChange={
-              offersThreadModes
-                ? (threadMode) =>
-                    setDraft((current) => ({
-                      ...(threadMode === "new_thread" ? unbindDraftFromThread(current) : current),
-                      threadMode,
-                    }))
-                : undefined
-            }
-          />
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={gt`Project`} htmlFor="scheduled-task-project">
+            <div className="flex items-center gap-2">
+              <Input
+                id="scheduled-task-title"
+                className="min-w-0 flex-1"
+                placeholder={gt`e.g. Check for Sentry issues`}
+                value={draft.title}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, title: event.target.value }))
+                }
+              />
+              <span className="shrink-0 text-sm text-muted-foreground">
+                <T context="between a scheduled task's name and its project picker">in project</T>
+              </span>
               <Select
                 value={selectedProjectId}
                 onValueChange={(projectId) =>
-                  setDraft((current) => changeDraftProject(current, projectId ?? "", task))
+                  setDraft((current) => changeDraftProject(current, projectId ?? ""))
                 }
               >
-                <SelectTrigger size="sm" id="scheduled-task-project">
+                <SelectTrigger aria-label={gt`Project`} className="w-auto max-w-48 shrink-0">
                   <SelectValue placeholder={gt`Select a project`}>
                     {selectedProject?.title}
                   </SelectValue>
@@ -1983,123 +2058,310 @@ function ScheduledTaskEditorForm({
                   ))}
                 </SelectPopup>
               </Select>
-            </Field>
-
-            <Field label={gt`Workspace`} htmlFor="scheduled-task-workspace">
-              <Select
-                value={draft.workspaceMode}
-                onValueChange={(value) =>
-                  setDraft((current) => ({ ...current, workspaceMode: value as WorkspaceMode }))
-                }
-              >
-                <SelectTrigger size="sm" id="scheduled-task-workspace">
-                  <SelectValue>{messages(WORKSPACE_MODE_LABELS[draft.workspaceMode])}</SelectValue>
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="worktree">
-                    <T>Create a new worktree</T>
-                  </SelectItem>
-                  <SelectItem value="root">
-                    <T>Use the project checkout</T>
-                  </SelectItem>
-                  <SelectItem value="existing_worktree">
-                    <T>Use a specific checkout</T>
-                  </SelectItem>
-                </SelectPopup>
-              </Select>
-            </Field>
-          </div>
-
-          {draft.workspaceMode === "worktree" ? (
-            <Field label={gt`Base branch`} htmlFor="scheduled-task-base-ref">
-              <WorktreeBaseBranchPicker
-                key={`${environmentId}:${selectedProjectId}`}
-                id="scheduled-task-base-ref"
-                environmentId={environmentId}
-                cwd={selectedProject?.workspaceRoot ?? null}
-                value={automaticBaseRefLoading ? "" : worktreeBaseRef}
-                onValueChange={(baseRef) => setDraft((current) => ({ ...current, baseRef }))}
-                startFromOrigin={draft.startFromOrigin}
-                onStartFromOriginChange={(startFromOrigin) =>
-                  setDraft((current) => ({ ...current, startFromOrigin }))
-                }
-                disabled={saving || !connected}
-              />
-            </Field>
-          ) : null}
-          {draft.workspaceMode === "existing_worktree" ? (
-            <Field label={gt`Checkout path`} htmlFor="scheduled-task-checkout">
-              <Input
-                id="scheduled-task-checkout"
-                value={draft.existingWorktreePath}
-                placeholder="/path/to/checkout"
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    existingWorktreePath: resolvePastedPath(
-                      current.existingWorktreePath,
-                      event.target.value,
-                    ),
-                  }))
-                }
-              />
-            </Field>
-          ) : null}
-
-          <Field label={gt`Prompt`} htmlFor="scheduled-task-prompt">
-            <Textarea
-              id="scheduled-task-prompt"
-              className="max-h-64 overflow-y-auto"
-              placeholder={gt`What should the agent do each time this runs?`}
-              dir={markdownProseDirection(draft.prompt)}
-              value={draft.prompt}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, prompt: event.target.value }))
-              }
-            />
+            </div>
           </Field>
 
-          <Field label={gt`Model`}>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ProviderModelPicker
-                environmentId={environmentId}
-                // The saved selection only seeds new threads; bound runs ignore it.
-                disabled={saving || !connected || draft.threadId !== ""}
-                activeInstanceId={shownInstanceId}
-                model={shownModel}
-                lockedProvider={null}
-                instanceEntries={instanceEntries}
-                modelOptionsByInstance={modelOptionsByInstance}
-                isComposerOwned={false}
-                triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                onInstanceModelChange={(instanceId, model) => {
-                  if (instanceId === activeSelection?.instanceId && model === activeSelection.model)
-                    return;
-                  setDraft((current) => ({
-                    ...current,
-                    modelSelection: createModelSelection(instanceId, model),
-                  }));
-                }}
-              />
-              {!draft.threadId && activeSelection && activeEntry ? (
-                <TraitsPicker
-                  provider={activeEntry.driverKind}
-                  models={activeEntry.models}
-                  model={activeModel}
-                  modelOptions={activeSelection.options ?? []}
-                  allowPromptInjectedEffort={false}
-                  includePlanAgent={selectsPlanAgent(activeSelection.options)}
-                  disabled={saving || !connected}
-                  triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                  onModelOptionsChange={(options) =>
+          <ScheduledTaskDestination
+            environmentId={environmentId}
+            projectId={selectedProjectId}
+            threadId={draft.threadId ? (draft.threadId as ThreadId) : null}
+            threadMode={draft.threadMode}
+            // Without thread modes there is no way back to a new thread each run, so stay read-only.
+            disabled={saving || !connected || !offersThreadModes}
+            onSelect={(threadId) => setDraft((current) => ({ ...current, threadId }))}
+            onThreadModeChange={
+              offersThreadModes
+                ? (threadMode) =>
                     setDraft((current) => ({
-                      ...current,
-                      modelSelection: createModelSelection(activeInstanceId, activeModel, options),
+                      ...(threadMode === "new_thread" ? unbindDraftFromThread(current) : current),
+                      threadMode,
                     }))
-                  }
-                />
-              ) : null}
-            </div>
+                : undefined
+            }
+          />
+
+          <Field label={gt`Prompt`}>
+            <ComposerSurface.Shell contextRow>
+              <ComposerSurface.Host>
+                <div
+                  data-chat-composer-main-surface="true"
+                  className={cn("relative", composerMainSurfaceClassName())}
+                >
+                  {dictationLevelFloats ? (
+                    <div
+                      data-chat-composer-dictation-pill="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-full z-20 mb-2 flex justify-center"
+                    >
+                      <ComposerDictationLevelPill
+                        ownerKey={speechOwnerKey}
+                        live={speech.state.phase === "recording"}
+                      />
+                    </div>
+                  ) : null}
+                  <div className="rounded-3xl">
+                    <div ref={promptFieldRef} className="relative px-4 pt-3.5 pb-2 sm:pt-4">
+                      {dictationCoversDraft ? (
+                        <div
+                          data-chat-composer-dictation-level="true"
+                          className="pointer-events-none absolute inset-y-0 inset-x-2 z-10 flex items-center"
+                        >
+                          <ComposerDictationLevel
+                            ownerKey={speechOwnerKey}
+                            live={speech.state.phase === "recording"}
+                          />
+                        </div>
+                      ) : null}
+                      <div className={cn(dictationCoversDraft && "opacity-0")}>
+                        <ComposerContextActionsContext value={promptContextActions}>
+                          <ComposerPromptEditor
+                            ariaLabel={gt`Prompt`}
+                            editorRef={promptEditorRef}
+                            richTextEnabled={settings.composerRichTextEnabled}
+                            value={draft.prompt}
+                            cursor={promptCursor}
+                            contextRecords={EMPTY_COMPOSER_CONTEXT_RECORDS}
+                            skills={promptSkills}
+                            disabled={saving || speech.freezesEditor}
+                            placeholder={gt`What should the agent do each time this runs?`}
+                            className="min-h-[calc(5lh+--spacing(2))]"
+                            {...modelMentions.editorProps}
+                            onChange={(prompt, cursor, expandedCursor, cursorAdjacentToMention) => {
+                              setPromptCursor(cursor);
+                              setDraft((current) => ({ ...current, prompt }));
+                              modelMentions.onPromptChange(
+                                prompt,
+                                expandedCursor,
+                                cursorAdjacentToMention,
+                              );
+                            }}
+                            onPaste={noop}
+                          />
+                        </ComposerContextActionsContext>
+                      </div>
+                      <ModelMentionMenu menu={modelMentions.menu} anchor={promptFieldRef} />
+                    </div>
+                    <div className="flex min-w-0 flex-wrap items-center gap-0.5 px-2 pb-2">
+                      <ProviderModelPicker
+                        environmentId={environmentId}
+                        // The saved selection only seeds new threads; bound runs ignore it.
+                        disabled={saving || !connected || draft.threadId !== ""}
+                        activeInstanceId={shownInstanceId}
+                        model={shownModel}
+                        lockedProvider={null}
+                        instanceEntries={instanceEntries}
+                        modelOptionsByInstance={modelOptionsByInstance}
+                        isComposerOwned={false}
+                        popupAlign="start"
+                        triggerClassName="group/model-trigger min-w-13 data-popup-open:bg-accent data-popup-open:text-foreground"
+                        triggerSuffix={effort.suffix}
+                        triggerDetail={effort.detail}
+                        effortColumn={<ComposerEffortColumn traits={traitsInput} />}
+                        footer={<ComposerPickerFooter traits={traitsInput} />}
+                        onInstanceModelChange={(instanceId, model) =>
+                          selectModel(instanceId, model, undefined)
+                        }
+                      />
+                      {speech.available || speechDownload || speech.busyElsewhere ? (
+                        <span className="relative ms-auto flex shrink-0 items-center">
+                          <ComposerFloatingNotice>
+                            <ComposerSpeechNotice
+                              state={speech.state}
+                              download={speechDownload}
+                              disabled={saving}
+                              onStart={() => void speech.start()}
+                              onCancel={speech.cancel}
+                              onCancelDownload={() => void speech.setup.cancelDownload()}
+                              onSkipPostProcessing={speech.skipPostProcessing}
+                            />
+                          </ComposerFloatingNotice>
+                          <ComposerSpeechControls
+                            floatingStatus
+                            download={speechDownload}
+                            state={speech.state}
+                            shortcutLabel={dictationShortcutLabel}
+                            disabled={saving || speech.busyElsewhere}
+                            onStart={() => void speech.start()}
+                            onStop={() => void speech.stop()}
+                            onCancel={speech.cancel}
+                            onSkipPostProcessing={speech.skipPostProcessing}
+                          />
+                        </span>
+                      ) : null}
+                      <VoiceInputSetup
+                        environmentId={speech.transcriptionEnvironmentId}
+                        open={speech.setup.open}
+                        step={speech.setup.step}
+                        status={speech.status}
+                        model={speech.setup.model}
+                        language={speech.setup.language}
+                        downloading={speech.setup.downloading}
+                        error={speech.setup.error}
+                        onOpenChange={speech.setup.setOpen}
+                        onRetryCatalog={speech.setup.retryCatalog}
+                        onDownload={() => void speech.setup.download()}
+                        onCancelDownload={() => void speech.setup.cancelDownload()}
+                        onStartRecording={() => void speech.setup.startRecording()}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </ComposerSurface.Host>
+              <div className="relative z-0">
+                <ComposerSurface.ContextStrip className="gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground">
+                  <Select
+                    value={environmentId}
+                    disabled={task !== null || saving}
+                    onValueChange={(id) => {
+                      const next = connectedEnvironments.find(
+                        (entry) => entry.environmentId === id,
+                      );
+                      if (!next) return;
+                      setEnvironmentId(next.environmentId);
+                      setDraft((current) => ({
+                        ...unbindDraftFromThread(current),
+                        projectId: defaultScheduledTaskProjectId(
+                          projectsOn(next.environmentId),
+                          scope,
+                        ),
+                        modelSelection: null,
+                        baseRef: "",
+                        startFromOrigin: true,
+                        existingWorktreePath: "",
+                      }));
+                    }}
+                  >
+                    <ComposerSelectControl
+                      size="xs"
+                      aria-label={gt`Runs on`}
+                      className="min-w-0 shrink"
+                    >
+                      <EnvironmentMachineIcon
+                        kind={resolveEnvironmentMachineKind(environment?.serverConfig ?? null)}
+                        className="size-3"
+                      />
+                      <ComposerContextLabel>
+                        <SelectValue>
+                          {environment?.label ?? gt`Unavailable environment`}
+                        </SelectValue>
+                      </ComposerContextLabel>
+                    </ComposerSelectControl>
+                    <SelectPopup alignItemWithTrigger={false}>
+                      {connectedEnvironments.map((entry) => {
+                        const { secondary } = settingsScopeEnvironmentLabels(
+                          entry,
+                          connectedEnvironments,
+                        );
+                        return (
+                          <SelectItem
+                            key={entry.environmentId}
+                            value={entry.environmentId}
+                            label={entry.label}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <EnvironmentMachineIcon
+                                kind={resolveEnvironmentMachineKind(entry.serverConfig)}
+                                className="size-4"
+                              />
+                              <span className="min-w-0">
+                                <span className="block truncate">{entry.label}</span>
+                                {secondary ? (
+                                  <span className="block max-w-72 truncate text-xs text-muted-foreground">
+                                    {secondary}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectPopup>
+                  </Select>
+                  <Select
+                    value={draft.workspaceMode}
+                    onValueChange={(value) =>
+                      setDraft((current) => ({ ...current, workspaceMode: value as WorkspaceMode }))
+                    }
+                  >
+                    <ComposerSelectControl
+                      size="xs"
+                      aria-label={gt`Workspace`}
+                      className="min-w-0 shrink"
+                    >
+                      <WorkspaceModeIcon className="size-3" />
+                      <ComposerContextLabel>
+                        <SelectValue>
+                          {messages(WORKSPACE_MODE_LABELS[draft.workspaceMode])}
+                        </SelectValue>
+                      </ComposerContextLabel>
+                    </ComposerSelectControl>
+                    <SelectPopup alignItemWithTrigger={false}>
+                      {(["worktree", "root", "existing_worktree"] as const).map((mode) => {
+                        const Icon = WORKSPACE_MODE_ICONS[mode];
+                        const label = messages(WORKSPACE_MODE_LABELS[mode]);
+                        return (
+                          <SelectItem key={mode} value={mode} label={label}>
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <Icon className="size-3 shrink-0" />
+                              <span className="min-w-0 truncate">{label}</span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectPopup>
+                  </Select>
+                  {draft.workspaceMode === "worktree" ? (
+                    <WorktreeBaseBranchPicker
+                      key={`${environmentId}:${selectedProjectId}`}
+                      id="scheduled-task-base-ref"
+                      environmentId={environmentId}
+                      cwd={selectedProject?.workspaceRoot ?? null}
+                      value={automaticBaseRefLoading ? "" : worktreeBaseRef}
+                      onValueChange={(baseRef) => setDraft((current) => ({ ...current, baseRef }))}
+                      startFromOrigin={draft.startFromOrigin}
+                      onStartFromOriginChange={(startFromOrigin) =>
+                        setDraft((current) => ({ ...current, startFromOrigin }))
+                      }
+                      disabled={saving || !connected}
+                    />
+                  ) : null}
+                  {draft.workspaceMode === "existing_worktree" ? (
+                    <input
+                      id="scheduled-task-checkout"
+                      aria-label={gt`Checkout path`}
+                      className="h-7 min-w-0 flex-1 rounded-(--control-radius) bg-transparent px-1.75 font-mono text-foreground/80 outline-none placeholder:text-muted-foreground/60 hover:bg-accent focus-visible:bg-accent sm:h-6"
+                      value={draft.existingWorktreePath}
+                      placeholder="/path/to/checkout"
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          existingWorktreePath: resolvePastedPath(
+                            current.existingWorktreePath,
+                            event.target.value,
+                          ),
+                        }))
+                      }
+                    />
+                  ) : null}
+                  {draft.threadId && draft.threadMode !== "new_thread" ? null : (
+                    <ComposerContextPermissions
+                      environmentId={environmentId}
+                      runtimeMode={draft.runtimeMode}
+                      supportedRuntimeModes={supportedRuntimeModes}
+                      instanceId={activeEntry?.instanceId}
+                      cwd={
+                        draft.workspaceMode === "existing_worktree"
+                          ? draft.existingWorktreePath.trim() || null
+                          : (selectedProject?.workspaceRoot ?? null)
+                      }
+                      onRuntimeModeChange={(mode) =>
+                        setDraft((current) => ({ ...current, runtimeMode: mode }))
+                      }
+                      disabled={saving || !connected}
+                    />
+                  )}
+                </ComposerSurface.ContextStrip>
+              </div>
+            </ComposerSurface.Shell>
           </Field>
 
           <div className="space-y-3">
@@ -2374,9 +2636,12 @@ function ScheduledTaskEditorForm({
             ) : draft.scheduleMode === "fixed" ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <Label htmlFor="scheduled-task-time">
+                  <label
+                    htmlFor="scheduled-task-time"
+                    className="shrink-0 text-sm text-muted-foreground"
+                  >
                     <T>Run at</T>
-                  </Label>
+                  </label>
                   <Input
                     type="time"
                     id="scheduled-task-time"
@@ -2391,11 +2656,11 @@ function ScheduledTaskEditorForm({
                     }
                   />
                   {runAtZone === undefined ? null : (
-                    <span id="scheduled-task-time-zone" className="text-xs text-muted-foreground">
+                    <span id="scheduled-task-time-zone" className="text-sm text-muted-foreground">
                       {runAtZone}
                     </span>
                   )}
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     <T context="between the run time and the weekday buttons, as in Run at 9:00 on Mon Wed">
                       on
                     </T>
@@ -2428,9 +2693,12 @@ function ScheduledTaskEditorForm({
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <Label htmlFor="scheduled-task-interval">
+                <label
+                  htmlFor="scheduled-task-interval"
+                  className="shrink-0 text-sm text-muted-foreground"
+                >
                   <T>Run every</T>
-                </Label>
+                </label>
                 <Input
                   type="number"
                   id="scheduled-task-interval"
@@ -2474,27 +2742,24 @@ function ScheduledTaskEditorForm({
               </p>
             </div>
           ) : null}
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor="scheduled-task-enabled">
-                <T>Enabled</T>
-              </Label>
-              <p id="scheduled-task-enabled-description" className="text-sm text-muted-foreground">
-                <T>Disabled tasks stay saved but do not run.</T>
-              </p>
-            </div>
-            <Switch
-              id="scheduled-task-enabled"
-              aria-describedby="scheduled-task-enabled-description"
-              checked={draft.enabled}
-              onCheckedChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
-            />
-          </div>
         </fieldset>
       </DialogPanel>
 
       <DialogFooter>
+        <SharedTooltipTrigger
+          render={<div className="flex items-center gap-2 max-sm:justify-center sm:me-auto" />}
+          label={<T>Disabled tasks stay saved but do not run.</T>}
+        >
+          <Switch
+            id="scheduled-task-enabled"
+            disabled={saving}
+            checked={draft.enabled}
+            onCheckedChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
+          />
+          <Label htmlFor="scheduled-task-enabled">
+            <T>Enabled</T>
+          </Label>
+        </SharedTooltipTrigger>
         <DialogClose render={<Button variant="outline" size="sm" disabled={saving} />}>
           <T>Cancel</T>
         </DialogClose>
@@ -2503,6 +2768,9 @@ function ScheduledTaskEditorForm({
           disabled={
             !canOperate ||
             saving ||
+            // A save mid-dictation would drop the words still being transcribed.
+            speech.blocksSubmission ||
+            speech.preparing ||
             editingTaskMissing ||
             !connected ||
             !tasksQuery.data ||
