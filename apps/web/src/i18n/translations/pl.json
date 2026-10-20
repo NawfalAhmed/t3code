@@ -20205,9 +20205,6 @@
   "f225597751185044": "Uruchamiaj prompt automatycznie w interwałach, o stałej godzinie, jednorazowo w konkretnej dacie lub po wywołaniu webhooka.",
   "fa1c2d60bf41ddc8": "Połącz ponownie to środowisko przed zapisaniem.",
   "28cb9f31f17a303f": "To zaplanowane zadanie już nie istnieje.",
-  "5a3f881a6bc1c4ff": "Utwórz nowy worktree",
-  "3b91d2c532294f88": "Użyj checkoutu projektu",
-  "08dfe6dcf5ae8c40": "Użyj konkretnego checkoutu",
   "038b86fd8ba9a6aa": "To zadanie używa starszego interwału poniżej minuty. Zapisanie zaktualizuje go do co najmniej minuty.",
   "2f3f300a16007bd8": "Harmonogram",
   "ce1b005dfc83db03": "O stałej godzinie",
@@ -24870,5 +24867,7 @@
   "14eda0944bff9552": "5 godz.",
   "b087151fe25ffe5f": "Tydzień",
   "80c82c14798aa657": "Miesiąc",
-  "8761d9f2838d3f1e": "teraz"
+  "8761d9f2838d3f1e": "teraz",
+  "bc4ff95cf6497f0d": "Brak pasujących modeli.",
+  "d6d9fc563f9c484e": "w projekcie"
 }

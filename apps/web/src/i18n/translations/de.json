@@ -18832,9 +18832,6 @@
   "f225597751185044": "Einen Prompt automatisch in einem Intervall, zu einer festen Uhrzeit, einmal zu einem bestimmten Datum oder beim Aufruf eines Webhooks ausführen.",
   "fa1c2d60bf41ddc8": "Verbinde diese Umgebung erneut, bevor du speicherst.",
   "28cb9f31f17a303f": "Diese geplante Aufgabe existiert nicht mehr.",
-  "5a3f881a6bc1c4ff": "Neuen Worktree erstellen",
-  "3b91d2c532294f88": "Projekt-Checkout verwenden",
-  "08dfe6dcf5ae8c40": "Bestimmten Checkout verwenden",
   "038b86fd8ba9a6aa": "Diese Aufgabe verwendet ein veraltetes Intervall unter einer Minute. Beim Speichern wird es auf mindestens eine Minute gesetzt.",
   "2f3f300a16007bd8": "Zeitplan",
   "ce1b005dfc83db03": "Zu einer Uhrzeit",
@@ -23289,5 +23286,7 @@
   "14eda0944bff9552": "5hr",
   "b087151fe25ffe5f": "Week",
   "80c82c14798aa657": "Month",
-  "8761d9f2838d3f1e": "jetzt"
+  "8761d9f2838d3f1e": "jetzt",
+  "bc4ff95cf6497f0d": "No matching models.",
+  "d6d9fc563f9c484e": "in project"
 }
