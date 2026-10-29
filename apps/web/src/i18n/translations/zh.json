@@ -7680,7 +7680,6 @@
   "6287212fed0deec6": "与聊天一致",
   "dc8e85ea0364649c": "与聊天一致（默认）",
   "81f3a196537bbee0": "适中（默认）",
-  "e79e5388f669495f": "在输入框中用名称（如 High）或条形显示推理强度。",
   "7f0365c7e4e8bcbf": "重置推理强度显示为默认值",
   "14bf40f765172a50": "推理强度显示",
   "0135accf81b68fa9": "文字（默认）",
@@ -11975,7 +11974,6 @@
   "717e49895cfee1c7": "宽 全宽 列 布局 消息 输入框 显示器",
   "9d5c7430a7ff76cf": "宽 全宽 内嵌 页面 渲染 图表 仪表板 工件 居中",
   "88365077fd80787b": "自定义 显示 隐藏 面板 卡片 环境 编辑器 脚本 分支 PR git 更改 服务器 自动化 谱系 用量 限制 5 小时 每周 配额 token 上下文窗口",
-  "d561f74efa5f3920": "推理强度 思考 条形 图表 文字 标签 级别 输入框",
   "6113c17109ee0d57": "latex tex katex 方程 公式 markdown",
   "8c8364d44fa28d22": "dev nightly latest 渠道 插图 胶囊 标签 隐藏 无",
   "2d90635156dfcb5a": "排版 字体 字号 系统 无衬线",
@@ -13299,5 +13297,8 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {正在搜索 PR} completed {已搜索 PR} failed {搜索 PR 失败} declined {已拒绝搜索 PR} stopped {已停止搜索 PR} other {正在搜索 PR}}",
   "0ab16faca23d31b4": "附加到聊天",
   "5fa1bf9356566f49": "请打开此捕获所属的聊天，然后重试。",
-  "fe58cbefbe807434": "暂存此提示词前，请重试或移除上传失败的文件"
+  "fe58cbefbe807434": "暂存此提示词前，请重试或移除上传失败的文件",
+  "8ce867056fa5ad59": "Gauge",
+  "7d08319b2081138c": "Show reasoning effort in the composer as its name, such as High, as bars, or as a gauge.",
+  "2e3c9eeb58ea8b26": "reasoning effort thinking bars graph gauge word label level composer"
 }

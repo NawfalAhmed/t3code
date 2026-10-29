@@ -7635,7 +7635,6 @@
   "6287212fed0deec6": "Dopasuj do czatu",
   "dc8e85ea0364649c": "Dopasuj do czatu (domyślnie)",
   "81f3a196537bbee0": "Komfortowe (domyślnie)",
-  "e79e5388f669495f": "Pokazuj poziom rozumowania w edytorze jako jego nazwę, na przykład Wysoki, albo jako paski.",
   "7f0365c7e4e8bcbf": "Przywróć domyślne wyświetlanie poziomu rozumowania",
   "14bf40f765172a50": "Wyświetlanie poziomu rozumowania",
   "0135accf81b68fa9": "Słowo (domyślnie)",
@@ -11923,7 +11922,6 @@
   "717e49895cfee1c7": "szeroki pełna szerokość kolumnowy układ wiadomości composer monitor",
   "9d5c7430a7ff76cf": "szeroko pełna szerokość w linii strona renderowanie wykres kokpit artefakt wyśrodkowany",
   "88365077fd80787b": "dostosuj pokaż ukryj panel karta środowisko edytor skrypty gałąź pull request zmiany gita serwery automatyzacje pochodzenie limity użycia 5 godzin tygodniowy limit tokeny okno kontekstowe",
-  "d561f74efa5f3920": "wnioskowanie wysiłek myślenie słupki wykres słowo etykieta poziom composer",
   "6113c17109ee0d57": "latex tex katex równania wzory markdown",
   "8c8364d44fa28d22": "dev nightly najnowszy kanał grafika znaczek etykieta ukryj brak",
   "2d90635156dfcb5a": "typografia rodzina rozmiar systemowy sans bezszeryfowa",
@@ -13293,5 +13291,8 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}",
   "0ab16faca23d31b4": "Załącz do czatu",
   "5fa1bf9356566f49": "Otwórz czat, z którego pochodzi ten zrzut ekranu lub nagranie, i spróbuj ponownie.",
-  "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu"
+  "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu",
+  "8ce867056fa5ad59": "Wskaźnik",
+  "7d08319b2081138c": "Pokazuj poziom rozumowania w edytorze jako nazwę, na przykład Wysoki, jako słupki albo jako wskaźnik.",
+  "2e3c9eeb58ea8b26": "wnioskowanie wysiłek myślenie słupki wykres wskaźnik słowo etykieta poziom edytor"
 }
