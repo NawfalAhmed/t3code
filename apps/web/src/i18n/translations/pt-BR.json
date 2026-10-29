@@ -15820,7 +15820,6 @@
   "1c8dbd99150e8f2e": "Redefinir a largura da pré-visualização HTML para o padrão",
   "42f01328ce4aba60": "Largura da pré-visualização HTML",
   "c940675f5257fa3a": "Igual ao chat (padrão)",
-  "00364d9cedf7c909": "Mostra o esforço de raciocínio no editor de mensagens pelo nome, como Alto, ou como barras.",
   "8945d4f46f6f548f": "Redefinir a exibição do esforço para o padrão",
   "ed11c79aa6b8865d": "Exibição do esforço",
   "09e3374ce6e149d0": "Palavra (padrão)",
@@ -15967,7 +15966,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -21120,7 +21128,6 @@
   "43641551d79f7e37": "largo largura total em linha página renderizar gráfico painel artefato centralizado",
   "817c75fd131771b6": "personalizar mostrar ocultar painel cartão ambiente editor scripts branch pull request git alterações servidores automações linhagem uso limites 5 horas semanal cota tokens janela de contexto",
   "b5c67211f1634ede": "personalizar layout barra lateral thread linha cartão branch worktree ambiente máquina projeto pull request issues terminais agentes ocultar mover",
-  "a9c3ac6e1ee4a822": "esforço de raciocínio pensamento barras gráfico palavra rótulo nível editor de mensagens",
   "d588ba32a73e7116": "latex tex katex equações fórmulas markdown",
   "083607c9731cf2e5": "dev nightly latest canal arte pílula rótulo ocultar nenhum",
   "d63f5cf5fed19b5b": "tipografia família tamanho sistema sans",
@@ -23341,5 +23348,8 @@
   "906ff163a619191c": "Usar um código de pareamento em vez disso",
   "fd57ce952a2aa416": "opcional",
   "22061727f95c9104": "Script de verificação",
-  "b751a2090c6d9411": "Executa antes de cada execução agendada. O agente só começa se o script terminar com 0."
+  "b751a2090c6d9411": "Executa antes de cada execução agendada. O agente só começa se o script terminar com 0.",
+  "b710817e16fd5c9e": "Gauge",
+  "9794da0d094bfb38": "Show reasoning effort in the composer as its name, such as High, as bars, or as a gauge.",
+  "b94a127ce0ab6b5a": "reasoning effort thinking bars graph gauge word label level composer"
 }
