@@ -15846,7 +15846,6 @@
   "1c8dbd99150e8f2e": "Réinitialiser la largeur des aperçus HTML à la valeur par défaut",
   "42f01328ce4aba60": "Largeur des aperçus HTML",
   "c940675f5257fa3a": "Comme la discussion (par défaut)",
-  "00364d9cedf7c909": "Afficher l’effort de raisonnement dans la zone de saisie par son nom, comme Élevé, ou sous forme de barres.",
   "8945d4f46f6f548f": "Réinitialiser l’affichage de l’effort à la valeur par défaut",
   "ed11c79aa6b8865d": "Affichage de l’effort",
   "09e3374ce6e149d0": "Mot (par défaut)",
@@ -21152,7 +21151,6 @@
   "43641551d79f7e37": "large pleine largeur intégré page rendu graphique tableau de bord artefact centré",
   "817c75fd131771b6": "personnaliser afficher masquer panneau carte environnement éditeur scripts branche pull request modifications git serveurs automatisations lignée utilisation limites 5 heures hebdomadaire quota jetons fenêtre de contexte",
   "b5c67211f1634ede": "personnaliser disposition barre latérale fil ligne carte branche worktree environnement machine projet pull request tickets terminaux agents masquer déplacer",
-  "a9c3ac6e1ee4a822": "effort de raisonnement réflexion barres graphique mot libellé niveau zone de saisie",
   "d588ba32a73e7116": "latex tex katex équations formules markdown",
   "083607c9731cf2e5": "dev nightly dernière canal illustration pastille libellé masquer aucun",
   "d63f5cf5fed19b5b": "typographie famille taille système sans",
@@ -23283,5 +23281,8 @@
   "56a3cb02e961194c": "Aucun sous-agent pour le moment",
   "1108860eb12b1a2c": "Ouvrir proactivement les panneaux des sous-agents, des pull requests et des modifications",
   "5343a6d5a58c9fee": "Ouvre d’abord les sous-agents actifs et les pull requests associées. Sinon, ouvre Modifications pour des changements touchant au moins 3 fichiers ou 50 lignes.",
-  "03f05e395eb0ecad": "proactif ouvrir automatiquement sous-agents agents diff pull request pr panneau de droite agent fin"
+  "03f05e395eb0ecad": "proactif ouvrir automatiquement sous-agents agents diff pull request pr panneau de droite agent fin",
+  "b710817e16fd5c9e": "Gauge",
+  "9794da0d094bfb38": "Show reasoning effort in the composer as its name, such as High, as bars, or as a gauge.",
+  "b94a127ce0ab6b5a": "reasoning effort thinking bars graph gauge word label level composer"
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveEffortGlyph } from "./EffortGlyph";
+import { effortGaugeAngle, resolveEffortGlyph } from "./EffortGlyph";
 
 const descriptor = (ids: ReadonlyArray<string>, promptInjectedValues?: ReadonlyArray<string>) => ({
   id: "effort",
@@ -27,5 +27,13 @@ describe("resolveEffortGlyph", () => {
         label: "Xhigh",
       });
     }
+  });
+});
+
+describe("effortGaugeAngle", () => {
+  it("sweeps the needle from left to right and rests off at the arc's start", () => {
+    expect([1, 2, 3, 4].map((filled) => effortGaugeAngle(4, filled))).toEqual([180, 120, 60, 0]);
+    expect(effortGaugeAngle(4, 0)).toBe(210);
+    expect(effortGaugeAngle(1, 1)).toBe(0);
   });
 });
