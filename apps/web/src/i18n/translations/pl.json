@@ -1709,8 +1709,6 @@
   "a9d0457b171de12d": "Bieżący worktree",
   "28dd3410a8843fed": "Worktree",
   "bc90899d284f2b0a": "Lokalny checkout",
-  "1ff98021402cd2a0": "Poprzedni worktree ({branch})",
-  "d14b33c2910ebacd": "Poprzedni worktree",
   "3f4b4e4159e06c92": "Wybierz referencję",
   "ee85c4eb37ef6637": "Z {branch} (remote)",
   "e98c75d8cb111c2b": "Z {branch}",
@@ -2326,7 +2324,6 @@
   "d95275127354650e": "Uprawnienia dla {label} uległy zmianie",
   "c87e4484112112e3": "To połączenie nadal używa starych uprawnień, więc niektóre działania mogą już być niedostępne. Sparuj ponownie, używając nowego linku z potrzebnymi uprawnieniami.",
   "41ef5fd3a5051f37": "Otwórz Udostępnianie i dostęp",
-  "5f1f54e42cd5b57a": "Poprzedni katalog roboczy",
   "b11375ba00e506b5": "Klonowanie {name}",
   "00ad8aeed0a6c461": "Anuluj",
   "f10d1278b1a29dae": "Nie udało się anulować klonowania",
@@ -8884,7 +8881,6 @@
   "421e661861eddace": "Composer: Zmniejsz wysiłek",
   "53f3cdb399f7fc18": "Composer: Tryb",
   "7a9feb7e4cc4d7c8": "Composer: Workspace",
-  "a3aae3ba94ead98a": "Composer: Poprzedni worktree",
   "2cda8b72b22b4321": "Composer: Gałąź",
   "5f22fc3a4e7d8c51": "Czat: Nowy",
   "e08a4df94d0201f4": "Czat: Nowy lokalny",
@@ -13314,5 +13310,6 @@
   "421bf037f9049976": "Wybierz model i poziom rozumowania: {selection}",
   "b242b18b1e0292fd": "Więcej opcji",
   "42a72a17c2a4533e": "Przełącz na {provider} · kliknij z {key}, aby wyświetlić wszystkie modele",
-  "9baf82f709b023d4": "Przełącz na {provider}"
+  "9baf82f709b023d4": "Przełącz na {provider}",
+  "e96ad788c35b63d3": "Istniejący worktree ({branch})"
 }
