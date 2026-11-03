@@ -83,6 +83,7 @@ function AccessRow({ environmentId }: { readonly environmentId: EnvironmentId })
         environmentId={environmentId}
         canReadRelay
         canManageRelay
+        canPublishMachineName={false}
         connectDeviceApproval={null}
       />
     </AppAtomRegistryProvider>
