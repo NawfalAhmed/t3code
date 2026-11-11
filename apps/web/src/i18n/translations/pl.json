@@ -13308,5 +13308,10 @@
   "cc44af9fe27dff46": "Nazwa komputera w T3 Connect",
   "5c5dd80c9a6da5ab": "Opublikowano nazwę komputera",
   "49beca38ef9df348": "Opublikuj nazwę",
-  "c5d41a5d183ef9f1": "Usuń cytat"
+  "c5d41a5d183ef9f1": "Usuń cytat",
+  "e23469a49e780dd9": "Obserwowane",
+  "072172f195e9f0d4": "Sekcja Obserwowane",
+  "f7f8e67462032504": "Przywróć domyślne ustawienie sekcji Obserwowane",
+  "6bfb50c9ab7108c5": "Zwiń wątki oczekujące na aktualizacje pull requestów w {host}. Wątki wymagające Twojej uwagi wrócą do skrzynki odbiorczej.",
+  "748512fe69c62ca1": "ukryj zwiń oczekiwanie monitorowanie obserwuj pull request PR wątki skrzynka odbiorcza pasek boczny sekcja"
 }
