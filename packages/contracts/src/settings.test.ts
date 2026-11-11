@@ -9,6 +9,7 @@ import {
   ProviderInstanceId,
 } from "./providerInstance.ts";
 import {
+  ClientSettingsPatch,
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
@@ -22,6 +23,7 @@ import {
 } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
+const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
@@ -168,6 +170,19 @@ describe("resolveIdleCompaction", () => {
       expect(encoded.compactIdleThreads).toBe(mode === "beforeCacheExpires");
       expect(encoded.idleCompaction).toBe(mode);
     }
+  });
+});
+
+describe("ClientSettings Watching section", () => {
+  it("starts off for users who enabled the old Waiting section", () => {
+    const legacySettings = { sidebarWaitingShelfEnabled: true };
+    expect(decodeClientSettings(legacySettings)).toMatchObject({
+      sidebarWatchingShelfEnabled: false,
+    });
+    expect(decodeClientSettingsPatch(legacySettings)).toEqual({});
+    expect(
+      decodeClientSettings({ ...legacySettings, sidebarWatchingShelfEnabled: true }),
+    ).toMatchObject({ sidebarWatchingShelfEnabled: true });
   });
 });
 
