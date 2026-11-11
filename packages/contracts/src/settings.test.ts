@@ -172,6 +172,18 @@ describe("resolveIdleCompaction", () => {
   });
 });
 
+describe("ClientSettings Watching section", () => {
+  it("starts off for users who enabled the old Waiting section", () => {
+    const legacySettings = { sidebarWaitingShelfEnabled: true };
+    expect(decodeClientSettings(legacySettings)).toMatchObject({
+      sidebarWatchingShelfEnabled: false,
+    });
+    expect(
+      decodeClientSettings({ ...legacySettings, sidebarWatchingShelfEnabled: true }),
+    ).toMatchObject({ sidebarWatchingShelfEnabled: true });
+  });
+});
+
 describe("ClientSettings composer provider toggle", () => {
   it("defaults off and decodes explicit toggles", () => {
     expect(decodeClientSettings({}).composerProviderToggleEnabled).toBe(false);
