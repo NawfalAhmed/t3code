@@ -25032,5 +25032,14 @@
   "b06b62eb956a0996": [["window"], " — wykorzystano ", ["percent"], "%, reset ", ["reset"]],
   "bc4ff95cf6497f0d": "Brak pasujących modeli.",
   "d6d9fc563f9c484e": "w projekcie",
-  "db8c368ba0994895": "Usuń cytat"
+  "db8c368ba0994895": "Usuń cytat",
+  "9c6d1d5da397f071": "Obserwowane",
+  "86ec13c2558493fb": "Sekcja Obserwowane",
+  "e4ed879d28b20e15": [
+    "Zwiń wątki oczekujące na aktualizacje pull requestów w ",
+    ["host"],
+    ". Wątki wymagające Twojej uwagi wrócą do skrzynki odbiorczej."
+  ],
+  "165ef803a7aee2ac": "Przywróć domyślne ustawienie sekcji Obserwowane",
+  "4e0836ce43cddb88": "ukryj zwiń oczekiwanie monitorowanie obserwuj pull request PR wątki skrzynka odbiorcza pasek boczny sekcja"
 }

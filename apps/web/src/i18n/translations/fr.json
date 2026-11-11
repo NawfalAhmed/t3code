@@ -23484,5 +23484,14 @@
   "b06b62eb956a0996": [["window"], " ", ["percent"], " % utilisé, réinitialisation ", ["reset"]],
   "bc4ff95cf6497f0d": "No matching models.",
   "d6d9fc563f9c484e": "in project",
-  "db8c368ba0994895": "Remove citation"
+  "db8c368ba0994895": "Remove citation",
+  "9c6d1d5da397f071": "Suivi",
+  "86ec13c2558493fb": "Section Suivi",
+  "e4ed879d28b20e15": [
+    "Replie les fils qui attendent des mises à jour sur les pull requests de ",
+    ["host"],
+    ". Les fils qui nécessitent ton attention reviennent dans la boîte de réception."
+  ],
+  "165ef803a7aee2ac": "Réinitialiser la section Suivi",
+  "4e0836ce43cddb88": "masquer replier attente suivi surveiller pull requests PR fils boîte de réception barre latérale"
 }

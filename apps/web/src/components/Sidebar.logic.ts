@@ -1,8 +1,10 @@
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
   resolveThreadConnectionStatus,
   resolveThreadWorkingStartedAt,
+  threadRuntimeIsActive,
 } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import {
@@ -205,9 +207,9 @@ export function useRetainedValue<T>(key: string | null, value: T | null): T | nu
 export const animateSidebarLayoutChanges: AnimateLayoutChanges = (args) =>
   args.isSorting ? defaultAnimateLayoutChanges(args) : false;
 
-// Snoozed rows cannot accept drops without a wake time. Working rows only drag out as chat context.
+// Snoozed rows cannot accept drops without a wake time. Working and Watching rows only drag out as chat context.
 
-export type SidebarSection = ThreadListSection;
+export type SidebarSection = ThreadListSection | "watching";
 
 const SIDEBAR_MARKER_PREFIX = "sidebar-marker-";
 
@@ -217,6 +219,7 @@ export type SidebarListMarker =
   | "settled-placeholder"
   | "pinned-divider"
   | "working-header"
+  | "watching-header"
   | "snoozed-header"
   | "settled-header";
 
@@ -255,6 +258,7 @@ function sectionAtSidebarSlot(items: readonly SidebarListItem[], index: number):
     if (item.kind !== "marker") continue;
     if (item.marker === "pinned-divider") section = "active";
     else if (item.marker === "working-header") section = "working";
+    else if (item.marker === "watching-header") section = "watching";
     else if (item.marker === "snoozed-header") section = "snoozed";
     else if (item.marker === "settled-header") section = "settled";
   }
@@ -328,7 +332,7 @@ export function resolveSidebarDropTarget(
   }
   const moved = [...rest.slice(0, at), ...block, ...rest.slice(at)];
   const section = sectionAtSidebarSlot(moved, at);
-  if (section === "working" || section === "snoozed") return null;
+  if (section === "working" || section === "watching" || section === "snoozed") return null;
   if (active.kind === "group" && (section !== active.section || section === "settled")) return null;
   const pinnedOrder: string[] = [];
   const activeOrder: string[] = [];
@@ -341,6 +345,7 @@ export function resolveSidebarDropTarget(
       if (item.marker === "pinned-divider") currentSection = "active";
       else if (
         item.marker === "working-header" ||
+        item.marker === "watching-header" ||
         item.marker === "snoozed-header" ||
         item.marker === "settled-header"
       )
@@ -450,7 +455,8 @@ export function resolveSidebarDropVerb(
   from: SidebarSection,
   to: SidebarSection | null,
 ): SidebarDropVerb | null {
-  if (to === null || to === from || to === "working" || to === "snoozed") return null;
+  if (to === null || to === from || to === "working" || to === "watching" || to === "snoozed")
+    return null;
   if (to === "pinned") return "pin";
   if (to === "settled") return "settle";
   if (from === "pinned") return "unpin";
@@ -581,7 +587,9 @@ export function planSidebarThreadDrop(input: {
   } = input;
   // An unpinned member of a pinned group has a section other than its row's. Without this, a
   // drop back on its own place would pin it.
-  if (activeSection === "working" || target.stays) return { kind: "none" };
+  if (activeSection === "working" || activeSection === "watching" || target.stays) {
+    return { kind: "none" };
+  }
   if (input.supportsSettlement === false && (target.section === "settled" || activeSettled)) {
     return { kind: "none" };
   }
@@ -1144,6 +1152,48 @@ export function resolveWindowTitleThreadStatus(
 }
 
 export { resolveProjectFolderDot as resolveSidebarFolderDot } from "@t3tools/client-runtime/state/thread-list";
+
+export function resolveSidebarInboxSection(
+  thread: ThreadListStatusInput &
+    Pick<
+      SidebarThreadSummary,
+      "pullRequests" | "interactionMode" | "hasActionableProposedPlan" | "latestRun"
+    >,
+  { watchingEnabled, working }: { watchingEnabled: boolean; working: boolean },
+): "active" | "working" | "watching" {
+  if (
+    watchingEnabled &&
+    thread.pullRequests.some(
+      (link) =>
+        link.watch !== undefined &&
+        link.source !== "stack-dismissed" &&
+        (link.snapshot === null || link.snapshot.state === "open") &&
+        sourceControlClients.findByChangeRequestUrl(link.url)?.kind === "github",
+    )
+  ) {
+    if (
+      thread.hasPendingApprovals ||
+      thread.hasPendingUserInput ||
+      thread.pendingSubagentRequest != null ||
+      (thread.pendingGuestMessageCount ?? 0) > 0 ||
+      (thread.interactionMode === "plan" && thread.hasActionableProposedPlan) ||
+      thread.runtime?.status === "failed" ||
+      thread.latestRun?.status === "failed"
+    ) {
+      return "active";
+    }
+    if (
+      working &&
+      thread.pullRequests.some(
+        (link) => link.source !== "stack-dismissed" && link.watch?.until === "merged",
+      )
+    ) {
+      return "working";
+    }
+    if (!threadRuntimeIsActive(thread.runtime) && !thread.remoteWorking) return "watching";
+  }
+  return working ? "working" : "active";
+}
 
 /**
  * Keys the old per-project sidebar saved folder open state under, most
