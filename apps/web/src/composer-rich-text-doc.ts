@@ -601,10 +601,6 @@ export const ComposerBlockExtensions = [
   ComposerHeadingExtension,
 ];
 
-function randomNodeKey(): string {
-  return `tiptap-${Math.random().toString(36).slice(2)}`;
-}
-
 interface TaskLinePrefix {
   indent: string;
   checked: boolean;
@@ -855,7 +851,7 @@ function atomJsonForSegment(
   if (segment.type === "citation") {
     return {
       type: "composer-citation",
-      attrs: { citation: segment.citation, source: segment.source, citeKey: randomNodeKey() },
+      attrs: { citation: segment.citation, source: segment.source },
     };
   }
   return {

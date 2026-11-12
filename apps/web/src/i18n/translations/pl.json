@@ -3315,23 +3315,6 @@
   "a1e982c6047c0860": "Przejdź do cytowanej odpowiedzi: {label}",
   "c156140c3f5ebb75": "Przejdź do odpowiedzi, na którą to odpowiada: {label}",
   "f8031a49c6e9fe25": "Wyświetl przywołany tekst asystenta: {label}",
-  "bc8c06fc6e15744d": "Edytuj komentarz do cytatu",
-  "3461664615eadd38": "Dodaj komentarz do cytatu",
-  "0fe5a2bc51368d37": "Skomentuj zaznaczony tekst",
-  "65f7fd6a7f3a586e": "Enter zapisuje komentarz do cytatu; Command/Ctrl+Enter zapisuje i wysyła; Shift+Enter tworzy nową linię.",
-  "e3903eb8bb6b0731": "Dodaj opcjonalny komentarz...",
-  "8de42885ab740951": "Skróć komentarz",
-  "1d8f22daf84483a8": "Zapisz",
-  "8cd59ff5c8cc17f9": [
-    "Komentarze mogą zawierać do",
-    " ",
-    {
-      "i": 1,
-      "k": "_gt_value_1",
-      "v": "v"
-    },
-    " znaków."
-  ],
   "c86597c99c507722": "Nie udało się otworzyć cytowanej odpowiedzi",
   "2d52b83b33b6d842": "Kliknij cytat, aby ponowić.",
   "a1b2db80983184df": "Zacytowany tekst się zmienił",
@@ -13324,5 +13307,6 @@
   "8da596a52355d32a": "Nazwa, którą ten komputer udostępnia klientom T3 Code. Pozostaw puste pole, aby użyć nazwy systemowej.",
   "cc44af9fe27dff46": "Nazwa komputera w T3 Connect",
   "5c5dd80c9a6da5ab": "Opublikowano nazwę komputera",
-  "49beca38ef9df348": "Opublikuj nazwę"
+  "49beca38ef9df348": "Opublikuj nazwę",
+  "c5d41a5d183ef9f1": "Usuń cytat"
 }
