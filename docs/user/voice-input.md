@@ -1,6 +1,6 @@
 # Voice input
 
-Dictate into the composer, scheduled task prompts, citation comments, diff/file annotations, PR comments, and desktop browser annotations. Transcripts land in your draft for review—nothing is sent to an agent until you submit.
+Dictate into the composer, scheduled task prompts, diff/file annotations, PR comments, and desktop browser annotations. Transcripts land in your draft for review—nothing is sent to an agent until you submit.
 
 ## Choose where audio goes
 
