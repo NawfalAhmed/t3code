@@ -10,10 +10,7 @@ import { MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
-import {
-  captureAssistantTextSelection,
-  type AssistantCitationSourceAnchor,
-} from "~/lib/assistantTextSelection";
+import { captureAssistantTextSelection } from "~/lib/assistantTextSelection";
 import { isEditableFocused } from "~/lib/editableFocus";
 import {
   isSelectionRectVisible,
@@ -39,7 +36,7 @@ export function AssistantSelectionToolbar({
   viewport: HTMLElement | null;
   isWorking: boolean;
   threadRef: ScopedThreadRef;
-  onCite?: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
+  onCite?: (citation: AssistantCitation) => boolean;
   getShortcutContext?: ((target?: EventTarget | null) => ShortcutMatchContext) | undefined;
   /** Starts a side chat whose unsent draft cites the selection; false keeps the selection. */
   onAskInSideChat?: (citation: AssistantCitation) => boolean;
@@ -55,7 +52,8 @@ export function AssistantSelectionToolbar({
       Parameters<typeof resolveSelectionToolbarPosition>[0],
       "bounds" | "selection" | "anchorLeft"
     >;
-    sourceAnchor: AssistantCitationSourceAnchor;
+    /** Where read-from-here starts. */
+    range: Range;
   } | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const citeButtonRef = useRef<HTMLButtonElement>(null);
@@ -192,7 +190,7 @@ export function AssistantSelectionToolbar({
         return;
       }
       setSelection({
-        sourceAnchor: { source: captured.source, range: captured.range, viewport },
+        range: captured.range,
         citation: {
           version: 1,
           ...threadRef,
@@ -234,7 +232,7 @@ export function AssistantSelectionToolbar({
     setSelection(null);
   };
   const cite = () => {
-    if (tooLong || !onCite?.(selection.citation, selection.sourceAnchor)) return false;
+    if (tooLong || !onCite?.(selection.citation)) return false;
     view.getSelection()?.removeAllRanges();
     dismiss();
     return true;
@@ -247,7 +245,7 @@ export function AssistantSelectionToolbar({
   const { messageId } = selection.citation;
   const readable = readFromHere?.canRead(messageId) === true;
   const read = () => {
-    const { range } = selection.sourceAnchor;
+    const { range } = selection;
     readFromHere?.read(messageId, range.startContainer, range.startOffset);
     view.getSelection()?.removeAllRanges();
     dismiss();
