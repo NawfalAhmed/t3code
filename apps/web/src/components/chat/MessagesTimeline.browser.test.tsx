@@ -39,7 +39,7 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import { observeResize } from "~/lib/observeResize";
-import { findAssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
+import { resolveAssistantCitationRange } from "~/lib/assistantTextSelection";
 import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
 import { MessagesTimeline } from "./MessagesTimeline";
 import { SecretRequestCard, fillPendingSecretRequest } from "./SecretRequestCard";
@@ -3013,7 +3013,11 @@ it("captures rendered opening text when replying to a formatted response in a th
   expect(replies).toHaveLength(1);
   const citation = replies[0]!.citation;
   expect(citation.text).toBe("Summary\n\n\nFixed clamp in foo.ts.");
-  expect(findAssistantCitationSourceAnchor(popoutWindow.document, citation)).not.toBeNull();
+  const source = popoutWindow.document.querySelector<HTMLElement>(
+    "[data-assistant-citation-source]",
+  );
+  expect(source).not.toBeNull();
+  expect(resolveAssistantCitationRange(source!, citation)).not.toBeNull();
 });
 
 it("focuses the secret input and respects owning-window text selection in a thread pop-out", async () => {
