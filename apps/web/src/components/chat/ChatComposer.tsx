@@ -172,7 +172,6 @@ import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
 import { ComposerSpeechButton, ComposerSpeechRecordingPill } from "./ComposerSpeechButton";
-import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { shortcutLabelForCommand, type ShortcutMatchContext } from "../../keybindings";
 import {
   type TerminalContextDraft,
@@ -188,7 +187,6 @@ import {
   shouldUseCompactComposerFooter,
 } from "../composerFooterLayout";
 import {
-  type ComposerCitationCommentRequest,
   type ComposerPromptEditorHandle,
   ComposerPromptEditorTiptap as ComposerPromptEditor,
 } from "../ComposerPromptEditorTiptap";
@@ -392,10 +390,7 @@ export interface ChatComposerHandle {
     clipboardData: DataTransfer,
     options: { bypassAutoAttachment: boolean },
   ) => boolean;
-  citeAssistantText: (
-    citation: AssistantCitation,
-    sourceAnchor: AssistantCitationSourceAnchor,
-  ) => boolean;
+  citeAssistantText: (citation: AssistantCitation) => boolean;
   replyToResponse: (response: ResponseContextRecord) => boolean;
   openModelPicker: () => void;
   stepReasoningEffort: (direction: 1 | -1) => void;
@@ -767,11 +762,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const applyThreadModelPick = useApplyThreadModelPick();
   const composerDraft = useComposerThreadDraft(composerDraftTarget);
   const composerDraftTargetKeyRef = useRef("");
-  const committedComposerDraftTargetRef = useRef(composerDraftTarget);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed draft target to refs read by async handlers
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed draft target key to a ref read by async handlers
   useLayoutEffect(() => {
     composerDraftTargetKeyRef.current = composerDraftTargetKey;
-    committedComposerDraftTargetRef.current = composerDraftTarget;
   });
   const questionAttachmentTarget =
     pendingUserInputs[0] && activePendingProgress?.activeQuestion
@@ -2074,11 +2067,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       expectedText?: string;
       expandedCursorAfterReplace?: number;
       focusEditorAfterReplace?: boolean;
-      citationComment?: {
-        start: number;
-        sourceAnchor: AssistantCitationSourceAnchor;
-        insertedSpaces: ComposerCitationCommentRequest["insertedSpaces"];
-      };
     },
   ): boolean => {
     if (
@@ -2107,15 +2095,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       nextCursor,
       isLiteralPendingAnswer,
     );
-    if (options?.citationComment) {
-      composerEditorRef.current?.requestCitationComment({
-        previousValue: currentText,
-        value: next.text,
-        citationStart: options.citationComment.start,
-        sourceAnchor: options.citationComment.sourceAnchor,
-        insertedSpaces: options.citationComment.insertedSpaces,
-      });
-    }
     promptRef.current = next.text;
     pendingPromptCursorRef.current = {
       targetKey: attachmentTargetKeyRef.current,
@@ -2718,39 +2697,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     );
   };
   const handleSubmitMessageStable = useStableCallback(handleSubmitMessage);
-  const submitCitationAndSend = () => {
-    return submitComposer(
-      undefined,
-      resolveComposerDispatchMode({
-        running: phase === "running" || phase === "connecting",
-        alternateModifier: false,
-        activeTurnDefault: followUpBehavior,
-        canSteer,
-      }),
-    );
-  };
-  const submitCitationAndSendStable = useStableCallback(submitCitationAndSend);
-  // A question or another thread took the editor while a citation comment was
-  // unsaved. Keep the comment in the prompt that comes back afterward.
-  const saveCitationDraftToPrompt = (
-    replacedValue: string,
-    savedValue: string,
-    draftKey: string,
-  ) => {
-    if (draftKey !== composerDraftTargetKey) {
-      // The editor's layout effect runs before this component's, so the ref still holds the thread being left.
-      const previousTarget = committedComposerDraftTargetRef.current;
-      if (composerTargetKey(previousTarget) !== draftKey) return;
-      const live = resolveLiveComposerDraftTarget(previousTarget);
-      if (live === null || readComposerDraftPrompt(live) !== replacedValue) return;
-      setComposerDraftPrompt(live, savedValue);
-      return;
-    }
-    if (replacedValue !== prompt) return;
-    if (promptRef.current === replacedValue) promptRef.current = savedValue;
-    setPrompt(savedValue);
-  };
-  const saveCitationDraftToPromptStable = useStableCallback(saveCitationDraftToPrompt);
   const compactThreadContext = () => {
     if (
       !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
@@ -3153,16 +3099,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     position: "cursor" | "end",
     options?: {
       ensureLeadingBoundary?: boolean;
-      citationCommentAnchor?: AssistantCitationSourceAnchor;
       clipboardPaste?: PastedComposerClipboard;
       focus?: boolean;
     },
   ): boolean => {
-    if (
-      text.length === 0 ||
-      !canInsertComposerText ||
-      (options?.citationCommentAnchor && !composerEditorRef.current)
-    ) {
+    if (text.length === 0 || !canInsertComposerText) {
       return false;
     }
     if (options?.clipboardPaste) {
@@ -3179,18 +3120,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       cursor,
       rangeEnd,
       needsLeadingSpace ? ` ${text}` : text,
-      options?.citationCommentAnchor
-        ? {
-            citationComment: {
-              start: cursor + (needsLeadingSpace ? 1 : 0),
-              sourceAnchor: options.citationCommentAnchor,
-              insertedSpaces: { before: needsLeadingSpace, after: rangeEnd === cursor },
-            },
-            focusEditorAfterReplace: false,
-          }
-        : options?.focus === false
-          ? { focusEditorAfterReplace: false }
-          : undefined,
+      options?.focus === false ? { focusEditorAfterReplace: false } : undefined,
     );
   };
   const insertComposerTextStable = useStableCallback(insertComposerText);
@@ -3911,11 +3841,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
         return insertComposerTextAtEndStable(paste.text);
       },
-      citeAssistantText: (citation, sourceAnchor) =>
+      citeAssistantText: (citation) =>
         insertComposerTextStable(
           formatAssistantCitationForComposer(citation, citation.comment),
           "cursor",
-          { ensureLeadingBoundary: true, citationCommentAnchor: sourceAnchor },
+          { ensureLeadingBoundary: true },
         ),
       replyToResponse: (response) => {
         // An open question owns the composer, and its answer would not carry the reply.
@@ -4574,8 +4504,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onPageScrollKeyDown={onPageScrollKeyDown}
                     onPageScrollKeyUp={onPageScrollKeyUp}
                     onPageScrollRelease={onPageScrollRelease}
-                    onCitationSubmitAndSend={submitCitationAndSendStable}
-                    onCitationDraftSave={saveCitationDraftToPromptStable}
                     onPaste={onComposerPasteStable}
                     placeholder={
                       isComposerApprovalState
