@@ -223,6 +223,11 @@ export function useComposerMenuItems({
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
       return [
+        ...matchComposerModelItems({
+          instanceEntries: modelMentions.instanceEntries,
+          modelOptionsByInstance: modelMentions.modelOptionsByInstance,
+          query: composerTrigger.query,
+        }),
         ...matchComposerThreadItems(
           {
             shells: environmentThreadShells,
@@ -246,11 +251,6 @@ export function useComposerMenuItems({
               messages,
             )
           : []),
-        ...matchComposerModelItems({
-          instanceEntries: modelMentions.instanceEntries,
-          modelOptionsByInstance: modelMentions.modelOptionsByInstance,
-          query: composerTrigger.query,
-        }),
         ...matchComposerProjectItems({
           projects,
           environmentId,
