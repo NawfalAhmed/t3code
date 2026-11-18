@@ -558,9 +558,9 @@ export function useComposerCommandMenu({
           ? buildComposerModelItems(modelOptions, trigger.query, modelProviders)
           : [];
       return [
+        ...modelItems,
         ...threadItems,
         ...environmentItems,
-        ...modelItems,
         ...(environmentId
           ? matchComposerProjectItems({ projects, environmentId, query: trigger.query }).map(
               (item) => ({ ...item, kind: "directory" as const }),
