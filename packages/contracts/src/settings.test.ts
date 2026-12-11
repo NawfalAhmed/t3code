@@ -191,6 +191,13 @@ describe("ClientSettings composer provider toggle", () => {
       composerProviderToggleEnabled: true,
     });
   });
+
+  it("defaults the Neon, Opus & Sonnet grid on and decodes explicit overrides", () => {
+    expect(decodeClientSettings({}).composerNeonClaudeGridEnabled).toBe(true);
+    expect(decodeClientSettings({ composerNeonClaudeGridEnabled: false })).toMatchObject({
+      composerNeonClaudeGridEnabled: false,
+    });
+  });
 });
 
 describe("ClientSettings quit confirmation", () => {
