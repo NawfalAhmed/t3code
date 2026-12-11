@@ -1,12 +1,18 @@
 import {
   ProviderDriverKind,
+  ProviderInstanceId,
   type ProviderOptionDescriptor,
   type ServerProviderModel,
 } from "@t3tools/contracts";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildModelReasoningGridSpec, findNearestModelReasoningPoint } from "./ModelReasoningGrid";
+import type { ProviderInstanceEntry } from "../../providerInstances";
+import {
+  buildModelReasoningGridSpec,
+  buildNeonClaudeGridSpec,
+  findNearestModelReasoningPoint,
+} from "./ModelReasoningGrid";
 
 function model(
   slug: string,
@@ -166,5 +172,206 @@ describe("expanded model families", () => {
       ).toBe(true);
       expect(spec?.columns.at(-1)?.id).toBe("xhigh");
     }
+  });
+});
+
+describe("buildNeonClaudeGridSpec", () => {
+  const levels = [
+    { id: "low", label: "Low" },
+    { id: "medium", label: "Medium" },
+    { id: "high", label: "High" },
+    { id: "xhigh", label: "Extra High" },
+  ];
+
+  function instanceEntry(
+    instanceId: string,
+    driverKind: "antigravity" | "claudeAgent",
+    models: ReadonlyArray<ServerProviderModel>,
+    status: ProviderInstanceEntry["status"] = "ready",
+  ): ProviderInstanceEntry {
+    return {
+      instanceId: ProviderInstanceId.make(instanceId),
+      driverKind: ProviderDriverKind.make(driverKind),
+      displayName: instanceId,
+      enabled: true,
+      installed: true,
+      status,
+      isDefault: instanceId === driverKind,
+      isAvailable: status === "ready",
+      snapshot: {} as ProviderInstanceEntry["snapshot"],
+      models,
+    };
+  }
+
+  const antigravityNeon: ServerProviderModel = {
+    slug: "gemini-4-neon",
+    name: "Gemini 4 Neon",
+    isCustom: false,
+    capabilities: createModelCapabilities({
+      optionDescriptors: [
+        {
+          id: "thought_level",
+          label: "Thinking Level",
+          type: "select",
+          role: "reasoning",
+          options: [
+            { id: "low", label: "Low" },
+            { id: "medium", label: "Medium" },
+            { id: "high", label: "High" },
+            { id: "xhigh", label: "Extra" },
+          ],
+          currentValue: "medium",
+        },
+      ],
+    }),
+  };
+
+  const antigravityEntry = instanceEntry("antigravity", "antigravity", [
+    antigravityNeon,
+    model("claude-opus-5-5", levels.slice(0, 3), false, "thought_level"),
+  ]);
+  const claudeEntry = instanceEntry("claudeAgent", "claudeAgent", [
+    model("claude-sonnet-5-5", levels, false, "effort"),
+    model("claude-opus-5-5", levels, false, "effort"),
+    model("claude-haiku-5-5", levels, false, "effort"),
+  ]);
+
+  it.each([
+    {
+      provider: "antigravity" as const,
+      instanceId: "antigravity",
+      model: "gemini-4-neon",
+    },
+    {
+      provider: "claudeAgent" as const,
+      instanceId: "claudeAgent",
+      model: "claude-opus-5-5",
+    },
+    {
+      provider: "claudeAgent" as const,
+      instanceId: "claudeAgent",
+      model: "claude-sonnet-5-5",
+    },
+  ])(
+    "orders Neon, Opus, Sonnet across Antigravity and Claude when $model is active",
+    ({ provider, instanceId, model: activeModel }) => {
+      const spec = buildNeonClaudeGridSpec({
+        selectedProvider: ProviderDriverKind.make(provider),
+        selectedInstanceId: ProviderInstanceId.make(instanceId),
+        selectedModel: activeModel,
+        providerInstanceEntries: [claudeEntry, antigravityEntry],
+      });
+
+      expect(
+        spec?.rows.map((row) => ({
+          instanceId: row.instanceId,
+          provider: row.provider,
+          model: row.model,
+          variant: row.variant,
+          label: row.label,
+          levels: row.reasoningOptions.map((option) => option.id),
+        })),
+      ).toEqual([
+        {
+          instanceId: ProviderInstanceId.make("antigravity"),
+          provider: ProviderDriverKind.make("antigravity"),
+          model: "gemini-4-neon",
+          variant: "Neon",
+          label: "Gemini 4 Neon",
+          levels: ["low", "medium", "high", "xhigh"],
+        },
+        {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          provider: ProviderDriverKind.make("claudeAgent"),
+          model: "claude-opus-5-5",
+          variant: "Opus",
+          label: "Opus 5.5",
+          levels: ["low", "medium", "high", "xhigh"],
+        },
+        {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          provider: ProviderDriverKind.make("claudeAgent"),
+          model: "claude-sonnet-5-5",
+          variant: "Sonnet",
+          label: "Sonnet 5.5",
+          levels: ["low", "medium", "high", "xhigh"],
+        },
+      ]);
+    },
+  );
+
+  it("omits other-driver rows when the thread is locked to a provider", () => {
+    const spec = buildNeonClaudeGridSpec({
+      selectedProvider: ProviderDriverKind.make("claudeAgent"),
+      selectedInstanceId: ProviderInstanceId.make("claudeAgent"),
+      selectedModel: "claude-opus-5-5",
+      providerInstanceEntries: [antigravityEntry, claudeEntry],
+      lockedProvider: ProviderDriverKind.make("claudeAgent"),
+    });
+
+    expect(spec?.rows.map((row) => row.variant)).toEqual(["Opus", "Sonnet"]);
+  });
+
+  it("keeps the selected custom instance on its driver rows", () => {
+    const claudeWork = instanceEntry("claude_work", "claudeAgent", claudeEntry.models);
+    const spec = buildNeonClaudeGridSpec({
+      selectedProvider: ProviderDriverKind.make("claudeAgent"),
+      selectedInstanceId: claudeWork.instanceId,
+      selectedModel: "claude-opus-5-5",
+      providerInstanceEntries: [antigravityEntry, claudeEntry, claudeWork],
+    });
+
+    expect(spec?.rows.map((row) => [row.variant, row.instanceId])).toEqual([
+      ["Neon", ProviderInstanceId.make("antigravity")],
+      ["Opus", ProviderInstanceId.make("claude_work")],
+      ["Sonnet", ProviderInstanceId.make("claude_work")],
+    ]);
+  });
+
+  it("returns null outside the three supported models or when Antigravity Opus is selected", () => {
+    expect(
+      buildNeonClaudeGridSpec({
+        selectedProvider: ProviderDriverKind.make("antigravity"),
+        selectedInstanceId: ProviderInstanceId.make("antigravity"),
+        selectedModel: "claude-opus-5-5",
+        providerInstanceEntries: [antigravityEntry, claudeEntry],
+      }),
+    ).toBeNull();
+    expect(
+      buildNeonClaudeGridSpec({
+        selectedProvider: ProviderDriverKind.make("claudeAgent"),
+        selectedInstanceId: ProviderInstanceId.make("claudeAgent"),
+        selectedModel: "claude-haiku-5-5",
+        providerInstanceEntries: [antigravityEntry, claudeEntry],
+      }),
+    ).toBeNull();
+  });
+
+  it("preserves instanceId when snapping drag points across providers", () => {
+    const nearest = findNearestModelReasoningPoint(
+      [
+        {
+          instanceId: ProviderInstanceId.make("antigravity"),
+          model: "gemini-4-neon",
+          reasoning: "xhigh",
+          x: 100,
+          y: 20,
+        },
+        {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          model: "claude-opus-5-5",
+          reasoning: "high",
+          x: 70,
+          y: 50,
+        },
+      ],
+      96,
+      24,
+    );
+    expect(nearest).toEqual({
+      instanceId: ProviderInstanceId.make("antigravity"),
+      model: "gemini-4-neon",
+      reasoning: "xhigh",
+    });
   });
 });

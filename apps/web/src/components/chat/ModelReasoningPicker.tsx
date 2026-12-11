@@ -1,3 +1,4 @@
+import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
 import type {
   ModelSelection,
   ProviderDriverKind,
@@ -63,11 +64,7 @@ export function buildModelReasoningTriggerDisplay(input: {
   resolve?: MessageResolver;
 }) {
   const resolve = input.resolve ?? m;
-  const reasoningDescriptor = input.descriptors.find(
-    (descriptor) =>
-      descriptor.type === "select" &&
-      (descriptor.id === "reasoningEffort" || descriptor.id === "effort"),
-  );
+  const reasoningDescriptor = input.descriptors.find(isReasoningSelect);
   const promptControlsReasoning = (input.promptUltrathink ?? "none") !== "none";
   const reasoningValue = getProviderOptionCurrentValue(
     reasoningDescriptor,

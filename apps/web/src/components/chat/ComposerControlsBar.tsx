@@ -10,6 +10,7 @@ import { ComposerControl } from "./ComposerControl";
 import {
   ComposerFooterModeControls,
   ComposerModelPicker,
+  ComposerPermissionsSection,
   type RuntimeModeOption,
 } from "./ComposerFooterControls";
 import {
@@ -39,8 +40,11 @@ import {
   modelReasoningMoreHiddenDescriptorIds,
   shouldShowModelReasoningMoreOption,
 } from "./ModelReasoningPicker";
-import { buildModelReasoningGridSpec } from "./ModelReasoningGrid";
+import { buildModelReasoningGridSpec, buildNeonClaudeGridSpec } from "./ModelReasoningGrid";
+import { ModelReasoningModal } from "./ModelReasoningModal";
+import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import type { ProviderModelPicker } from "./ProviderModelPicker";
+import { useComposerDraftStore } from "../../composerDraftStore";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -68,6 +72,7 @@ export function ComposerControlsBar(props: {
     options: ReadonlyArray<ProviderOptionSelection> | undefined,
   ) => void;
   providerToggleEnabled: boolean;
+  neonClaudeGridEnabled: boolean;
   providerToggle: ComponentProps<typeof ProviderModelPicker>["providerToggle"] | null;
   effortDisplay: EffortDisplay;
   permissionsShownInStrip: boolean;
@@ -118,6 +123,7 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
     onModelReasoningOptionsChange,
     providerToggleEnabled,
+    neonClaudeGridEnabled,
     providerToggle,
     compatibleRuntimeMode,
     compatibleRuntimeModeOptions,
@@ -184,10 +190,29 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const resolvedSelectedModel =
+    resolveModelPickerSelectedModel({
+      driverKind: selectedProvider,
+      model: selectedModel,
+      options: selectedProviderModels,
+    })?.slug ?? selectedModel;
+  const neonClaudeGridSpec =
+    neonClaudeGridEnabled && multipleModelSelections === null && !providerCatalogPending
+      ? buildNeonClaudeGridSpec({
+          selectedProvider,
+          selectedInstanceId,
+          selectedModel: resolvedSelectedModel,
+          providerInstanceEntries,
+          composerModelOptions,
+          lockedProvider,
+          resolve: m,
+        })
+      : null;
+  const effectiveProviderToggle = neonClaudeGridSpec ? null : providerToggle;
   // Codex and Claude pick model and reasoning from a grid beside the provider toggle; the full
   // picker (meta-click on the toggle) keeps its effort column for every other model.
   const modelReasoningSpec =
-    providerToggleEnabled && multipleModelSelections === null
+    neonClaudeGridSpec === null && providerToggleEnabled && multipleModelSelections === null
       ? buildModelReasoningGridSpec({
           provider: selectedProvider,
           models: selectedProviderModels,
@@ -270,7 +295,72 @@ export function ComposerControlsBar(props: {
       // The trigger grows away from this edge when its model or effort label changes.
       popupAlign={composerControlsCollapsed ? "start" : "end"}
       disabled={providerCatalogPending || isSendBusy}
-      {...(providerToggle ? { providerToggle } : {})}
+      {...(effectiveProviderToggle ? { providerToggle: effectiveProviderToggle } : {})}
+      {...(neonClaudeGridSpec
+        ? {
+            quickPicker: (
+              <>
+                <ModelReasoningModal
+                  spec={neonClaudeGridSpec}
+                  {...(promptUltrathink ? { promptUltrathink } : {})}
+                  provider={selectedProvider}
+                  instanceId={selectedInstanceId}
+                  models={selectedProviderModels}
+                  model={resolvedSelectedModel}
+                  modelOptions={composerModelOptions?.[selectedInstanceId]}
+                  providerInstanceEntries={providerInstanceEntries}
+                  getTargetModelOptions={(targetInstanceId, nextModel) =>
+                    composerModelOptions?.[targetInstanceId] ??
+                    useComposerDraftStore.getState().stickyOptionsByModelByProvider[
+                      targetInstanceId
+                    ]?.[nextModel]
+                  }
+                  reportedModelSelection={reportedModelSelection}
+                  getModelDisabledReason={(nextModel, nextInstanceId) => {
+                    const targetInstanceId = nextInstanceId ?? selectedInstanceId;
+                    const targetEntry = providerInstanceEntries.find(
+                      (entry) => entry.instanceId === targetInstanceId,
+                    );
+                    if (
+                      targetEntry?.driverKind === "claudeAgent" &&
+                      selectedProvider === "claudeAgent" &&
+                      promptUltrathink === "body"
+                    ) {
+                      return gt`Reasoning is controlled by ultrathink in the prompt`;
+                    }
+                    return getModelDisabledReason(targetInstanceId, nextModel);
+                  }}
+                  onModelOptionsChange={onModelReasoningOptionsChange}
+                  onModelChange={(nextModel, nextOptions, nextInstanceId) => {
+                    const targetInstanceId = nextInstanceId ?? selectedInstanceId;
+                    if (
+                      selectedProvider === "claudeAgent" &&
+                      targetInstanceId === selectedInstanceId &&
+                      promptUltrathink !== "none"
+                    ) {
+                      onPromptEdit((prompt) => prompt.replace(/^Ultrathink:\s*/i, ""));
+                    }
+                    onProviderModelSelect(targetInstanceId, nextModel, {
+                      modelOptions: nextOptions,
+                    });
+                  }}
+                  onSelectionComplete={() => onModelPickerOpenChange(false)}
+                />
+                {!props.permissionsShownInStrip ? (
+                  <div className="border-t border-border/70 p-1">
+                    <ComposerPermissionsSection
+                      runtimeMode={compatibleRuntimeMode}
+                      runtimeModeOptions={compatibleRuntimeModeOptions}
+                      onRuntimeModeChange={handleRuntimeModeChange}
+                      inPopover
+                      onSelectionComplete={() => onModelPickerOpenChange(false)}
+                    />
+                  </div>
+                ) : null}
+              </>
+            ),
+          }
+        : {})}
       multipleModelsEnabled={multipleModelsEnabled}
       multipleModelSelections={multipleModelSelections}
       onMultipleModelSelectionsChange={onMultipleModelSelectionsChange}
@@ -293,7 +383,7 @@ export function ComposerControlsBar(props: {
       modelOptionsByInstance={modelOptionsByInstance}
       size={controlSize}
       triggerClassName={
-        providerToggle
+        effectiveProviderToggle
           ? cn("shrink-0 justify-center", composerControlsCollapsed ? "px-1" : "px-1.5")
           : cn(
               "group/model-trigger",

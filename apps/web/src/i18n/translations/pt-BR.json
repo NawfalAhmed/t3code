@@ -23394,5 +23394,17 @@
     ". As conversas que precisam da sua atenção voltam para a caixa de entrada."
   ],
   "165ef803a7aee2ac": "Restaurar o padrão da seção Em acompanhamento",
-  "4e0836ce43cddb88": "ocultar recolher aguardar acompanhar pull requests PR conversas caixa de entrada barra lateral"
+  "4e0836ce43cddb88": "ocultar recolher aguardar acompanhar pull requests PR conversas caixa de entrada barra lateral",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-clique para todos os modelos"],
+  "e26bbebe4912233d": [
+    "Mostra ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    " e ",
+    ["sonnet"],
+    " juntos em uma única grade de modelos e raciocínio quando qualquer um deles está selecionado. Segure ⌘ ou Ctrl ao clicar para abrir o seletor principal de modelos."
+  ],
+  "7dbac9a1fcbf9cb0": "Grade Neon, Opus e Sonnet",
+  "847821a57ad5d34d": "beta compositor modelo raciocínio grade gemini neon opus sonnet antigravity claude"
 }

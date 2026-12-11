@@ -29,7 +29,7 @@ import { providerIconOpacity } from "./providerIconOpacity";
 import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
 import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
-import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
+import { focusCheckedPermission, takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -54,7 +54,7 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
     return (
       target instanceof Element &&
       target.closest(
-        "[data-model-picker-content], [data-model-picker-effort], [data-model-picker-option-menu]",
+        "[data-model-picker-content], [data-model-picker-effort], [data-model-picker-option-menu], [data-codex-model-reasoning-grid]",
       )
     );
   };
@@ -109,6 +109,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     entries: ReadonlyArray<ProviderInstanceEntry>;
     onToggle: (options?: { focusComposer: boolean }) => void;
   };
+  /**
+   * Compact picker opened on a regular click; Cmd/Ctrl-click and programmatic opens still open
+   * the full model picker.
+   */
+  quickPicker?: ReactNode;
   activeProviderIconClassName?: string;
   instanceIndicatorBackground?: string;
   size?: ComposerControlSize;
@@ -143,6 +148,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
   const isMenuOpen = props.open ?? uncontrolledIsMenuOpen;
+  const providerToggle = props.providerToggle ?? null;
+  const hasQuickPicker = props.quickPicker !== undefined && providerToggle === null;
+  const [popupMode, setPopupMode] = useState<"quick" | "full">("full");
+  const pendingPopupModeRef = useRef<"quick" | "full" | null>(null);
+  const showQuickPicker = hasQuickPicker && popupMode === "quick";
   const registry = useContext(RegistryContext);
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
@@ -155,10 +165,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     if (config?.environment.capabilities.modelCatalogRefresh !== true) return;
     void refreshProviders({ environmentId, input: { modelCatalogOnly: true } });
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the server for newly released models on every open; a parent, a keybinding or the palette can open the picker, so no one handler sees them all
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the server for newly released models on every full-picker open; a parent, a keybinding or the palette can open the picker, so no one handler sees them all
   useEffect(() => {
-    if (isMenuOpen) refreshModelCatalog();
-  }, [isMenuOpen]);
+    if (isMenuOpen && !showQuickPicker) refreshModelCatalog();
+  }, [isMenuOpen, showQuickPicker]);
   const gt = useGT();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -208,6 +218,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    * to the column's first enabled option. False when nothing took focus.
    */
   const focusEffort = (rows: "levels" | "any") => {
+    if (showQuickPicker) {
+      const cell =
+        popupRef.current?.querySelector<HTMLElement>(
+          '[data-effort-row][aria-pressed="true"]:not(:disabled)',
+        ) ?? popupRef.current?.querySelector<HTMLElement>("[data-effort-row]:not(:disabled)");
+      cell?.focus({ preventScroll: true });
+      cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      return cell != null;
+    }
     const column = popupRef.current?.querySelector("[data-model-picker-effort]");
     const level =
       column?.querySelector<HTMLElement>(
@@ -226,6 +245,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const openTarget = (target: "effort" | "permissions") => {
     if (target === "effort") {
       focusEffort("any");
+      return;
+    }
+    if (showQuickPicker) {
+      focusCheckedPermission(triggerRef.current);
       return;
     }
     popupRef.current
@@ -361,7 +384,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     />
   );
 
-  const providerToggle = props.providerToggle ?? null;
   const canToggle = (providerToggle?.entries.length ?? 0) > 1;
   const showBothIcons = canToggle;
   const toggleTargetEntry =
@@ -371,26 +393,42 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const toggleTooltipContent = toggleTargetEntry
     ? gt`Switch to ${{ provider: toggleTargetEntry.displayName }} · ${{ key: metaKeyLabel() }}-click for all models`
     : (props.triggerLabel ?? triggerLabel);
+  const quickPickerTitle = hasQuickPicker
+    ? gt`${{ label: [triggerTitle, props.triggerDetail].filter(Boolean).join(" · ") }} · ${{ key: metaKeyLabel() }}-click for all models`
+    : undefined;
 
   return (
     <Popover
       open={isMenuOpen}
       onOpenChange={(open) => {
         if (props.disabled) {
+          pendingPopupModeRef.current = null;
           setIsMenuOpen(false);
           return;
         }
         if (open && suppressOpenRef.current) {
           suppressOpenRef.current = false;
+          pendingPopupModeRef.current = null;
           providerToggle?.onToggle();
           return;
         }
         suppressOpenRef.current = false;
+        if (open) {
+          const nextMode = pendingPopupModeRef.current ?? "full";
+          pendingPopupModeRef.current = null;
+          setPopupMode(hasQuickPicker ? nextMode : "full");
+        } else {
+          pendingPopupModeRef.current = null;
+        }
         setIsMenuOpen(open);
       }}
       onOpenChangeComplete={(open) => {
+        if (!open) {
+          setPopupMode("full");
+          return;
+        }
         const target = takeOpenTarget(triggerRef.current);
-        if (open && docked && target) openTarget(target);
+        if ((docked || showQuickPicker) && target) openTarget(target);
       }}
     >
       <PopoverTrigger
@@ -412,9 +450,21 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             size={size}
             data-chat-provider-model-picker="true"
             data-composer-shortcut={props.triggerShortcuts}
+            title={quickPickerTitle}
             onClick={(event) => {
-              suppressOpenRef.current = canToggle && !event.metaKey && !event.ctrlKey;
-              if (!isMenuOpen || !docked) return;
+              const isMetaClick = event.metaKey || event.ctrlKey;
+              suppressOpenRef.current = canToggle && !isMetaClick;
+              if (hasQuickPicker) {
+                if (isMenuOpen && popupMode === "quick" && isMetaClick) {
+                  (
+                    event as typeof event & { preventBaseUIHandler?: () => void }
+                  ).preventBaseUIHandler?.();
+                  setPopupMode("full");
+                  return;
+                }
+                pendingPopupModeRef.current = isMetaClick ? "full" : "quick";
+              }
+              if (!isMenuOpen || (!docked && !showQuickPicker)) return;
               const target = takeOpenTarget(triggerRef.current);
               if (!target) return;
               // A shortcut aimed at the open picker moves within it instead of closing it.
@@ -561,18 +611,25 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             unlock?.();
           };
         }}
-        initialFocus={isCoarsePointer ? popupRef : searchInputRef}
-        align={props.popupAlign ?? "start"}
+        {...(showQuickPicker ? {} : { initialFocus: isCoarsePointer ? popupRef : searchInputRef })}
+        align={showQuickPicker ? "start" : (props.popupAlign ?? "start")}
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
-        {...(docked
-          ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
-          : {})}
-        className="before:hidden"
+        {...(showQuickPicker
+          ? { side: "top" as const }
+          : docked
+            ? {
+                side: "top" as const,
+                collisionAvoidance: { side: "shift", align: "shift" } as const,
+              }
+            : {})}
+        className={showQuickPicker ? "max-w-[calc(100vw-0.5rem)]" : "before:hidden"}
         padding="none"
         touchBackdrop
       >
-        {props.effortColumn ? (
+        {showQuickPicker ? (
+          props.quickPicker
+        ) : props.effortColumn ? (
           <DockedPickerContext value={{ modelLabel: triggerTitle }}>
             <div className="flex max-h-(--available-height) flex-col">
               {/* One fixed height, so a model with more options never resizes the popup. Short
@@ -599,7 +656,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         ) : (
           picker
         )}
-        {props.selectedModels === undefined && !docked ? (
+        {!showQuickPicker && props.selectedModels === undefined && !docked ? (
           <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
         ) : null}
       </PopoverPopup>

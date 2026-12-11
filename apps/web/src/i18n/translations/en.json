@@ -23086,5 +23086,17 @@
     " pull request updates. Threads that need you return to the inbox."
   ],
   "165ef803a7aee2ac": "Reset watching section to default",
-  "4e0836ce43cddb88": "hide fold waiting monitoring watch pull requests PR threads inbox sidebar shelf"
+  "4e0836ce43cddb88": "hide fold waiting monitoring watch pull requests PR threads inbox sidebar shelf",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-click for all models"],
+  "e26bbebe4912233d": [
+    "Show ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    ", and ",
+    ["sonnet"],
+    " together in one model reasoning grid when any of them is selected. Hold ⌘ or Ctrl while clicking to open the main model picker."
+  ],
+  "7dbac9a1fcbf9cb0": "Neon, Opus & Sonnet grid",
+  "847821a57ad5d34d": "beta composer model reasoning grid gemini neon opus sonnet antigravity claude"
 }

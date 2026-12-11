@@ -1,7 +1,9 @@
-import type {
-  ProviderDriverKind,
-  ProviderOptionSelection,
-  ServerProviderModel,
+import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import {
+  ProviderInstanceId,
+  type ProviderDriverKind,
+  type ProviderOptionSelection,
+  type ServerProviderModel,
 } from "@t3tools/contracts";
 import { getProviderOptionDescriptors } from "@t3tools/shared/model";
 import { msg, T, useGT, type Msg } from "gt-react";
@@ -9,11 +11,18 @@ import { ZapIcon } from "lucide-react";
 import { memo, type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 
 import { m, type MessageResolver } from "../../i18n/messages";
-import { getModelPickerVariant, type ModelVariant } from "./modelPickerVariants";
+import {
+  getModelPickerVariant,
+  isNeonClaudeGridModel,
+  NEON_CLAUDE_GRID_MODELS,
+  type ModelVariant,
+} from "./modelPickerVariants";
 import { cn } from "~/lib/utils";
+import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
 import { getProviderModelCapabilities } from "../../providerModels";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { moveEffortFocus } from "./composerEventScope";
+import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 
 type ProviderOptions = ReadonlyArray<ProviderOptionSelection>;
 
@@ -23,13 +32,14 @@ type ReasoningOption = {
 };
 
 type ModelReasoningPoint = {
+  instanceId?: ProviderInstanceId;
   model: string;
   reasoning: string;
   x: number;
   y: number;
 };
 
-type ModelReasoningSelection = Pick<ModelReasoningPoint, "model" | "reasoning">;
+type ModelReasoningSelection = Pick<ModelReasoningPoint, "instanceId" | "model" | "reasoning">;
 
 export function findNearestModelReasoningPoint(
   points: ReadonlyArray<ModelReasoningPoint>,
@@ -45,7 +55,10 @@ export function findNearestModelReasoningPoint(
       nearestDistance = distance;
     }
   }
-  return nearest ? { model: nearest.model, reasoning: nearest.reasoning } : null;
+  if (!nearest) return null;
+  return nearest.instanceId !== undefined
+    ? { instanceId: nearest.instanceId, model: nearest.model, reasoning: nearest.reasoning }
+    : { model: nearest.model, reasoning: nearest.reasoning };
 }
 
 export type ModelReasoningRow = {
@@ -53,6 +66,8 @@ export type ModelReasoningRow = {
   label: string;
   variant: ModelVariant;
   reasoningOptions: ReadonlyArray<ReasoningOption>;
+  provider?: ProviderDriverKind;
+  instanceId?: ProviderInstanceId;
 };
 
 export type ModelReasoningGridSpec = {
@@ -102,6 +117,11 @@ const MODEL_VARIANT_STYLES: Record<ModelVariant, { row: string; fill: string }> 
   Haiku: {
     row: "bg-[#5A2525]/60",
     fill: "bg-[#A84242]",
+  },
+  // Matched to the blue legs of the Antigravity logo (#3589F8).
+  Neon: {
+    row: "bg-[#173763]/60",
+    fill: "bg-[#3589F8]",
   },
 };
 
@@ -168,18 +188,107 @@ export function buildModelReasoningGridSpec(input: {
   return { columns: visibleOptions, rows };
 }
 
+/**
+ * Build the cross-provider Neon / Opus 5.5 / Sonnet 5.5 matrix when any of those
+ * three models is active (Neon on Antigravity, Opus and Sonnet on Claude Code).
+ */
+export function buildNeonClaudeGridSpec(input: {
+  selectedProvider: ProviderDriverKind;
+  selectedInstanceId: ProviderInstanceId;
+  selectedModel: string;
+  providerInstanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  composerModelOptions?: Partial<Record<ProviderInstanceId, ProviderOptions>> | null | undefined;
+  lockedProvider?: ProviderDriverKind | null | undefined;
+  resolve?: MessageResolver;
+}): ModelReasoningGridSpec | null {
+  const selectedEntry = input.providerInstanceEntries.find(
+    (entry) => entry.instanceId === input.selectedInstanceId,
+  );
+  const activeModelEntry = selectedEntry?.models.find(
+    (candidate) => candidate.slug === input.selectedModel,
+  );
+  if (
+    !isNeonClaudeGridModel(
+      input.selectedModel,
+      input.selectedProvider,
+      activeModelEntry?.isCustom ?? false,
+    )
+  ) {
+    return null;
+  }
+
+  const resolve = input.resolve ?? m;
+  const visibleOptions = VISIBLE_REASONING_OPTIONS.map(({ id, label }) => ({
+    id,
+    label: resolve(label),
+  }));
+
+  const entryForDriver = (driverKind: "antigravity" | "claudeAgent") => {
+    if (input.lockedProvider && input.lockedProvider !== driverKind) return null;
+    if (selectedEntry?.driverKind === driverKind) return selectedEntry;
+    return (
+      input.providerInstanceEntries.find(
+        (candidate) =>
+          candidate.driverKind === driverKind && isProviderInstancePickerReady(candidate),
+      ) ?? null
+    );
+  };
+
+  const rows: ModelReasoningRow[] = [];
+  for (const target of NEON_CLAUDE_GRID_MODELS) {
+    const instanceEntry = entryForDriver(target.driverKind);
+    if (!instanceEntry) continue;
+    const candidate = instanceEntry.models.find(
+      (model) => !model.isCustom && model.slug.toLowerCase() === target.slug,
+    );
+    if (!candidate) continue;
+    const descriptors = getProviderOptionDescriptors({
+      caps: getProviderModelCapabilities(
+        instanceEntry.models,
+        candidate.slug,
+        instanceEntry.driverKind,
+      ),
+      selections: input.composerModelOptions?.[instanceEntry.instanceId],
+    });
+    const reasoningDescriptor = descriptors.find(isReasoningSelect);
+    if (!reasoningDescriptor) continue;
+    rows.push({
+      model: candidate.slug,
+      label: target.label,
+      variant: target.variant,
+      provider: instanceEntry.driverKind,
+      instanceId: instanceEntry.instanceId,
+      reasoningOptions: reasoningDescriptor.options
+        .filter((option) => visibleOptions.some((visible) => visible.id === option.id))
+        .map(({ id, label }) => ({ id, label })),
+    });
+  }
+
+  if (
+    rows.length === 0 ||
+    !rows.some(
+      (row) => row.model === input.selectedModel && row.instanceId === input.selectedInstanceId,
+    )
+  ) {
+    return null;
+  }
+
+  return { columns: visibleOptions, rows };
+}
+
 export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
   spec: ModelReasoningGridSpec;
+  selectedInstanceId?: ProviderInstanceId;
   selectedModel: string;
   selectedReasoning: string | null;
   fastModeEnabled: boolean;
   showFastMode: boolean;
   contextWindowEnabled: boolean;
   showContextWindow: boolean;
-  getModelDisabledReason?: (model: string) => string | null;
+  getModelDisabledReason?: (model: string, instanceId?: ProviderInstanceId) => string | null;
   onFastModeToggle: () => void;
   onContextWindowToggle: () => void;
-  onSelectionChange: (model: string, reasoning: string) => void;
+  onSelectionChange: (model: string, reasoning: string, instanceId?: ProviderInstanceId) => void;
 }) {
   const gt = useGT();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -187,16 +296,48 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
   const dragPointerIdRef = useRef<number | null>(null);
   const dragSelectionRef = useRef<ModelReasoningSelection | null>(null);
   const [dragSelection, setDragSelection] = useState<ModelReasoningSelection | null>(null);
+  const selectedInstanceId = dragSelection?.instanceId ?? props.selectedInstanceId;
   const selectedModel = dragSelection?.model ?? props.selectedModel;
   const selectedReasoning = dragSelection?.reasoning ?? props.selectedReasoning;
+  const hasRowProviders = props.spec.rows.some((row) => row.provider !== undefined);
+  const providerGroupStarts = new Map<
+    number,
+    { provider: ProviderDriverKind; label: string; span: number }
+  >();
+  if (hasRowProviders) {
+    let index = 0;
+    while (index < props.spec.rows.length) {
+      const row = props.spec.rows[index];
+      if (!row?.provider) {
+        index += 1;
+        continue;
+      }
+      let end = index + 1;
+      while (
+        end < props.spec.rows.length &&
+        props.spec.rows[end]?.provider === row.provider &&
+        props.spec.rows[end]?.instanceId === row.instanceId
+      ) {
+        end += 1;
+      }
+      providerGroupStarts.set(index, {
+        provider: row.provider,
+        label: row.label,
+        span: end - index,
+      });
+      index = end;
+    }
+  }
   const reasoningColumnTemplate = props.spec.columns
-    .map((column) => (column.id === "medium" ? "50px" : "2.5rem"))
+    .map((column) => (column.id === "medium" ? "3.5rem" : "2.75rem"))
     .join(" ");
 
   const updateDragSelection = (nextSelection: ModelReasoningSelection | null) => {
     dragSelectionRef.current = nextSelection;
     setDragSelection((current) =>
-      current?.model === nextSelection?.model && current?.reasoning === nextSelection?.reasoning
+      current?.instanceId === nextSelection?.instanceId &&
+      current?.model === nextSelection?.model &&
+      current?.reasoning === nextSelection?.reasoning
         ? current
         : nextSelection,
     );
@@ -210,7 +351,9 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
       .filter((cell) => !cell.disabled)
       .map((cell) => {
         const bounds = cell.getBoundingClientRect();
+        const rawInstanceId = cell.dataset.instanceId;
         return {
+          ...(rawInstanceId ? { instanceId: ProviderInstanceId.make(rawInstanceId) } : {}),
           model: cell.dataset.model ?? "",
           reasoning: cell.dataset.reasoning ?? "",
           x: bounds.left + bounds.width / 2,
@@ -264,7 +407,7 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
     }
     clearDrag();
     if (nearest) {
-      props.onSelectionChange(nearest.model, nearest.reasoning);
+      props.onSelectionChange(nearest.model, nearest.reasoning, nearest.instanceId);
     }
   };
 
@@ -276,16 +419,19 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
   return (
     <div
       ref={gridRef}
-      className="w-max max-w-[calc(100vw-1rem)] overflow-x-auto p-2"
+      className="w-max max-w-[calc(100vw-1rem)] overflow-x-auto px-3.5 py-4"
       data-codex-model-reasoning-grid
     >
       <div
         className="grid items-center"
         style={{
-          gridTemplateColumns: `3.25rem ${reasoningColumnTemplate}`,
+          gridTemplateColumns: `${hasRowProviders ? "1.75rem 4rem" : "4rem"} ${reasoningColumnTemplate}`,
         }}
       >
-        <div className="flex h-7 items-center justify-start gap-1">
+        <div
+          className="mb-2.5 flex h-4 items-center justify-start gap-1"
+          style={hasRowProviders ? { gridColumn: "1 / 3", gridRow: 1 } : undefined}
+        >
           {props.showFastMode ? (
             <SharedTooltipTrigger
               label={props.fastModeEnabled ? <T>Fast mode on</T> : <T>Fast mode off</T>}
@@ -297,7 +443,7 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
                   }
                   aria-pressed={props.fastModeEnabled}
                   className={cn(
-                    "flex size-6 cursor-pointer items-center justify-start rounded-lg outline-none transition-colors",
+                    "-my-1 flex size-6 cursor-pointer items-center justify-start rounded-lg outline-none transition-colors",
                     "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     props.fastModeEnabled ? "text-white" : "text-muted-foreground",
                   )}
@@ -322,7 +468,7 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
                   }
                   aria-pressed={props.contextWindowEnabled}
                   className={cn(
-                    "flex h-6 min-w-6 w-fit cursor-pointer items-center justify-start rounded-lg px-0.5 text-xs font-bold outline-none transition-colors",
+                    "-my-1 flex h-6 min-w-6 w-fit cursor-pointer items-center justify-start rounded-lg text-xs font-bold outline-none transition-colors",
                     "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     props.contextWindowEnabled ? "text-white" : "text-muted-foreground",
                   )}
@@ -336,18 +482,23 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
           ) : null}
         </div>
 
-        {props.spec.columns.map((column) => (
+        {props.spec.columns.map((column, columnIndex) => (
           <div
             key={column.id}
-            className="whitespace-nowrap text-center font-medium text-muted-foreground/70 text-xs"
+            className="mb-2.5 whitespace-nowrap text-center font-medium text-muted-foreground/70 text-xs leading-4"
+            style={hasRowProviders ? { gridColumn: columnIndex + 3, gridRow: 1 } : undefined}
           >
             {column.label}
           </div>
         ))}
 
         {props.spec.rows.map((row, rowIndex) => {
-          const isSelectedModel = row.model === selectedModel;
-          const disabledReason = props.getModelDisabledReason?.(row.model) ?? null;
+          const isSelectedModel =
+            row.model === selectedModel &&
+            (row.instanceId === undefined ||
+              selectedInstanceId === undefined ||
+              row.instanceId === selectedInstanceId);
+          const disabledReason = props.getModelDisabledReason?.(row.model, row.instanceId) ?? null;
           // A capped level keeps its id but runs lower, e.g. "High (capped to Medium)".
           const rowReasoningLabels = new Map(
             row.reasoningOptions.map((option) => [option.id, option.label]),
@@ -361,25 +512,65 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
               ? 0
               : ((selectedReasoningIndex + 0.5) / props.spec.columns.length) * 100;
 
+          const providerGroup = providerGroupStarts.get(rowIndex);
+
           return (
-            <div key={row.model} className="contents">
+            <div key={`${row.instanceId ?? ""}:${row.model}`} className="contents">
+              {providerGroup ? (
+                <div
+                  className="flex items-center self-stretch"
+                  style={{
+                    gridColumn: 1,
+                    gridRow: `${rowIndex + 2} / span ${providerGroup.span}`,
+                  }}
+                >
+                  <ProviderInstanceIcon
+                    driverKind={providerGroup.provider}
+                    displayName={providerGroup.label}
+                    className="size-3.5"
+                    iconClassName={providerGroup.provider === "claudeAgent" ? "size-3" : "size-3.5"}
+                  />
+                  <svg
+                    aria-hidden="true"
+                    className="ml-1 shrink-0 text-foreground/12"
+                    width={6}
+                    height={providerGroup.span * 26}
+                    viewBox={`0 0 6 ${providerGroup.span * 26}`}
+                    fill="none"
+                  >
+                    <path
+                      d={
+                        providerGroup.span > 1
+                          ? `M 5.5 13 H 5 A 2 2 0 0 0 3 15 V ${providerGroup.span * 26 - 15} A 2 2 0 0 0 5 ${providerGroup.span * 26 - 13} H 5.5 M 0.5 ${providerGroup.span * 13} H 3`
+                          : "M 1 13 H 5"
+                      }
+                      stroke="currentColor"
+                      strokeWidth={1}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              ) : null}
               <div
                 className={cn(
-                  "font-medium text-xs",
+                  "flex items-center font-medium text-sm",
+                  hasRowProviders && "pr-2",
                   isSelectedModel ? "text-foreground" : "text-muted-foreground/70",
                 )}
+                style={hasRowProviders ? { gridColumn: 2, gridRow: rowIndex + 2 } : undefined}
               >
-                {row.variant}
+                <span>{row.variant}</span>
               </div>
               <div
                 className={cn(
-                  "relative grid h-6 overflow-hidden",
-                  variantStyles.row,
+                  "relative grid h-6.5 overflow-hidden transition-colors duration-150",
+                  hasRowProviders && !isSelectedModel ? "bg-foreground/[0.08]" : variantStyles.row,
                   rowIndex === 0 && "rounded-t-lg",
                   rowIndex === props.spec.rows.length - 1 && "rounded-b-lg",
                 )}
                 style={{
-                  gridColumn: "2 / -1",
+                  gridColumn: hasRowProviders ? "3 / -1" : "2 / -1",
+                  ...(hasRowProviders ? { gridRow: rowIndex + 2 } : {}),
                   gridTemplateColumns: reasoningColumnTemplate,
                 }}
                 onKeyDown={moveEffortFocus}
@@ -417,10 +608,11 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
                       aria-description={tooltip ?? undefined}
                       aria-pressed={selected}
                       className={cn(
-                        "group relative z-10 flex h-6 touch-none select-none items-center justify-center outline-none",
+                        "group relative z-10 flex h-6.5 touch-none select-none items-center justify-center outline-none",
                         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                         disabled ? "cursor-not-allowed" : "cursor-pointer active:cursor-grabbing",
                       )}
+                      data-instance-id={row.instanceId}
                       data-model={row.model}
                       data-reasoning={column.id}
                       data-effort-row
@@ -428,12 +620,13 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
                       disabled={disabled}
                       onClick={(event) => {
                         if (event.detail === 0) {
-                          props.onSelectionChange(row.model, column.id);
+                          props.onSelectionChange(row.model, column.id, row.instanceId);
                         }
                       }}
                       onPointerCancel={handlePointerCancel}
                       onPointerDown={(event) =>
                         handlePointerDown(event, {
+                          ...(row.instanceId !== undefined ? { instanceId: row.instanceId } : {}),
                           model: row.model,
                           reasoning: column.id,
                         })
@@ -443,8 +636,15 @@ export const ModelReasoningGrid = memo(function ModelReasoningGrid(props: {
                     >
                       <span
                         className={cn(
-                          "rounded-full bg-white/25 transition-[width,height] duration-150",
-                          selected ? "size-6 bg-white" : "size-2",
+                          "rounded-full transition-[width,height] duration-150",
+                          selected
+                            ? "size-6.5 bg-white"
+                            : cn(
+                                "size-2",
+                                hasRowProviders && !isSelectedModel
+                                  ? "bg-foreground/25 dark:bg-white/25"
+                                  : "bg-white/25",
+                              ),
                           !disabled && !selected && "group-hover:size-4",
                           !supported && "opacity-20",
                         )}

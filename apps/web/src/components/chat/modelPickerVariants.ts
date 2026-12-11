@@ -17,7 +17,41 @@ const MODEL_VARIANTS = {
   "claude-haiku-5-5": { family: "Claude", variant: "Haiku", label: "Haiku 5.5", priority: 3 },
 } as const;
 
-export type ModelVariant = (typeof MODEL_VARIANTS)[keyof typeof MODEL_VARIANTS]["variant"];
+export const NEON_CLAUDE_GRID_MODELS = [
+  {
+    slug: "gemini-4-neon",
+    driverKind: "antigravity",
+    variant: "Neon",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- model name
+    label: "Gemini 4 Neon",
+  },
+  {
+    slug: "claude-opus-5-5",
+    driverKind: "claudeAgent",
+    variant: "Opus",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- model name
+    label: "Opus 5.5",
+  },
+  {
+    slug: "claude-sonnet-5-5",
+    driverKind: "claudeAgent",
+    variant: "Sonnet",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- model name
+    label: "Sonnet 5.5",
+  },
+] as const;
+
+export type ModelVariant =
+  | (typeof MODEL_VARIANTS)[keyof typeof MODEL_VARIANTS]["variant"]
+  | (typeof NEON_CLAUDE_GRID_MODELS)[number]["variant"];
+
+export function isNeonClaudeGridModel(slug: string, driverKind: string, isCustom = false): boolean {
+  if (isCustom) return false;
+  const key = slug.toLowerCase();
+  return NEON_CLAUDE_GRID_MODELS.some(
+    (entry) => entry.slug === key && entry.driverKind === driverKind,
+  );
+}
 
 /**
  * Resolve the grid row a model slug belongs to. Returns null for custom models,

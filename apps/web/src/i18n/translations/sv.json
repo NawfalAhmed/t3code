@@ -23227,5 +23227,17 @@
     ". Trådar som behöver din uppmärksamhet återgår till inkorgen."
   ],
   "165ef803a7aee2ac": "Återställ avsnittet Bevakas till standard",
-  "4e0836ce43cddb88": "dölj fäll ihop väntar bevaka pull requests PR trådar inkorg sidofält"
+  "4e0836ce43cddb88": "dölj fäll ihop väntar bevaka pull requests PR trådar inkorg sidofält",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-klicka för alla modeller"],
+  "e26bbebe4912233d": [
+    "Visar ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    " och ",
+    ["sonnet"],
+    " tillsammans i samma modell- och resonemangsrutnät när någon av dem är vald. Håll ned ⌘ eller Ctrl vid klick för att öppna huvudväljaren för modeller."
+  ],
+  "7dbac9a1fcbf9cb0": "Neon-, Opus- och Sonnet-rutnät",
+  "847821a57ad5d34d": "beta inmatning modell resonemang rutnät gemini neon opus sonnet antigravity claude"
 }

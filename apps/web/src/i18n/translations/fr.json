@@ -23493,5 +23493,17 @@
     ". Les fils qui nécessitent ton attention reviennent dans la boîte de réception."
   ],
   "165ef803a7aee2ac": "Réinitialiser la section Suivi",
-  "4e0836ce43cddb88": "masquer replier attente suivi surveiller pull requests PR fils boîte de réception barre latérale"
+  "4e0836ce43cddb88": "masquer replier attente suivi surveiller pull requests PR fils boîte de réception barre latérale",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-clic pour tous les modèles"],
+  "e26bbebe4912233d": [
+    "Affiche ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    " et ",
+    ["sonnet"],
+    " ensemble dans une même grille de modèles et de raisonnement lorsque l’un d’eux est sélectionné. Maintenez ⌘ ou Ctrl en cliquant pour ouvrir le sélecteur principal de modèles."
+  ],
+  "7dbac9a1fcbf9cb0": "Grille Neon, Opus et Sonnet",
+  "847821a57ad5d34d": "bêta saisie modèle raisonnement grille gemini neon opus sonnet antigravity claude"
 }

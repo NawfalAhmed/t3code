@@ -25041,5 +25041,17 @@
     ". Wątki wymagające Twojej uwagi wrócą do skrzynki odbiorczej."
   ],
   "165ef803a7aee2ac": "Przywróć domyślne ustawienie sekcji Obserwowane",
-  "4e0836ce43cddb88": "ukryj zwiń oczekiwanie monitorowanie obserwuj pull request PR wątki skrzynka odbiorcza pasek boczny sekcja"
+  "4e0836ce43cddb88": "ukryj zwiń oczekiwanie monitorowanie obserwuj pull request PR wątki skrzynka odbiorcza pasek boczny sekcja",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-kliknięcie pokazuje wszystkie modele"],
+  "e26bbebe4912233d": [
+    "Pokazuje ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    " i ",
+    ["sonnet"],
+    " razem w jednej siatce modeli i rozumowania, gdy którykolwiek z nich jest wybrany. Przytrzymaj ⌘ lub Ctrl podczas klikania, aby otworzyć główny wybór modeli."
+  ],
+  "7dbac9a1fcbf9cb0": "Siatka Neon, Opus i Sonnet",
+  "847821a57ad5d34d": "beta pole wpisywania model rozumowanie siatka gemini neon opus sonnet antigravity claude"
 }

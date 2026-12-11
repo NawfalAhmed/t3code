@@ -23386,5 +23386,17 @@
     ". Los hilos que requieren tu atención vuelven a la bandeja de entrada."
   ],
   "165ef803a7aee2ac": "Restablecer la sección En seguimiento",
-  "4e0836ce43cddb88": "ocultar contraer esperar seguir solicitudes de cambios PR hilos bandeja de entrada barra lateral"
+  "4e0836ce43cddb88": "ocultar contraer esperar seguir solicitudes de cambios PR hilos bandeja de entrada barra lateral",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-clic para todos los modelos"],
+  "e26bbebe4912233d": [
+    "Muestra ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    " y ",
+    ["sonnet"],
+    " juntos en una sola cuadrícula de modelos y razonamiento cuando cualquiera está seleccionado. Mantén ⌘ o Ctrl al hacer clic para abrir el selector principal de modelos."
+  ],
+  "7dbac9a1fcbf9cb0": "Cuadrícula de Neon, Opus y Sonnet",
+  "847821a57ad5d34d": "beta compositor modelo razonamiento cuadrícula gemini neon opus sonnet antigravity claude"
 }

@@ -43,6 +43,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupsRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         <ComposerProviderToggleRow />
+        <ComposerNeonClaudeGridRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <WorkflowsRow />
@@ -170,6 +171,29 @@ function ComposerProviderToggleRow() {
             updateSettings({ composerProviderToggleEnabled: Boolean(checked) })
           }
           aria-label={gt`Provider toggle`}
+        />
+      }
+    />
+  );
+}
+
+function ComposerNeonClaudeGridRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("composer-neon-claude-grid")}
+      devicePreference
+      description={gt`Show ${{ neon: "Gemini 4 Neon" }}, ${{ opus: "Opus 5.5" }}, and ${{ sonnet: "Sonnet 5.5" }} together in one model reasoning grid when any of them is selected. Hold ⌘ or Ctrl while clicking to open the main model picker.`}
+      control={
+        <Switch
+          checked={settings.composerNeonClaudeGridEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ composerNeonClaudeGridEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Neon, Opus & Sonnet grid`}
         />
       }
     />

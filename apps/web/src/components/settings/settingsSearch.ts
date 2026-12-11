@@ -595,6 +595,14 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     searchTerms: [msg("beta composer provider toggle switch codex claude model reasoning grid")],
   },
+  {
+    id: "composer-neon-claude-grid",
+    title: msg("Neon, Opus & Sonnet grid"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta composer model reasoning grid gemini neon opus sonnet antigravity claude"),
+    ],
+  },
 
   {
     id: "tool-call-visibility",

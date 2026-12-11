@@ -1,4 +1,7 @@
-import { replaceDescriptorCurrentValue } from "@t3tools/client-runtime/model-traits";
+import {
+  isReasoningSelect,
+  replaceDescriptorCurrentValue,
+} from "@t3tools/client-runtime/model-traits";
 import type {
   ModelSelection,
   ProviderDriverKind,
@@ -14,6 +17,7 @@ import {
 } from "@t3tools/shared/model";
 import { memo } from "react";
 
+import type { ProviderInstanceEntry } from "../../providerInstances";
 import { getProviderModelCapabilities } from "../../providerModels";
 import { ModelReasoningGrid, type ModelReasoningGridSpec } from "./ModelReasoningGrid";
 import type { PromptUltrathink } from "./TraitsPicker";
@@ -108,10 +112,19 @@ export type ModelReasoningModalProps = {
   models: ReadonlyArray<ServerProviderModel>;
   model: string;
   modelOptions: ProviderOptions | null | undefined;
+  providerInstanceEntries?: ReadonlyArray<ProviderInstanceEntry>;
+  getTargetModelOptions?: (
+    instanceId: ProviderInstanceId,
+    model: string,
+  ) => ProviderOptions | undefined;
   reportedModelSelection?: ModelSelection | null | undefined;
-  getModelDisabledReason?: (model: string) => string | null;
+  getModelDisabledReason?: (model: string, instanceId?: ProviderInstanceId) => string | null;
   onModelOptionsChange: (options: ProviderOptions | undefined) => void;
-  onModelChange: (model: string, options: ProviderOptions | undefined) => void;
+  onModelChange: (
+    model: string,
+    options: ProviderOptions | undefined,
+    instanceId?: ProviderInstanceId,
+  ) => void;
   onSelectionComplete?: () => void;
 };
 
@@ -122,12 +135,8 @@ export const ModelReasoningModal = memo(function ModelReasoningModal(
     caps: getProviderModelCapabilities(props.models, props.model, props.provider),
     selections: props.modelOptions,
   });
-  const reasoningDescriptor = descriptors.find(
-    (descriptor) =>
-      descriptor.type === "select" &&
-      (descriptor.id === "reasoningEffort" || descriptor.id === "effort"),
-  );
-  if (reasoningDescriptor?.type !== "select") {
+  const reasoningDescriptor = descriptors.find(isReasoningSelect);
+  if (reasoningDescriptor === undefined) {
     return null;
   }
   const selectedReasoning =
@@ -145,6 +154,7 @@ export const ModelReasoningModal = memo(function ModelReasoningModal(
   return (
     <ModelReasoningGrid
       spec={props.spec}
+      selectedInstanceId={props.instanceId}
       selectedModel={props.model}
       selectedReasoning={typeof selectedReasoning === "string" ? selectedReasoning : null}
       fastModeEnabled={fastModeControl?.enabled ?? false}
@@ -178,18 +188,30 @@ export const ModelReasoningModal = memo(function ModelReasoningModal(
           ),
         );
       }}
-      onSelectionChange={(nextModel, reasoning) => {
+      onSelectionChange={(nextModel, reasoning, nextInstanceId) => {
+        const targetInstanceId = nextInstanceId ?? props.instanceId;
+        const targetEntry =
+          targetInstanceId === props.instanceId
+            ? null
+            : (props.providerInstanceEntries?.find(
+                (entry) => entry.instanceId === targetInstanceId,
+              ) ?? null);
+        if (targetInstanceId !== props.instanceId && !targetEntry) {
+          return;
+        }
+        const targetProvider = targetEntry?.driverKind ?? props.provider;
+        const targetModels = targetEntry?.models ?? props.models;
+        const targetBaseOptions =
+          targetInstanceId === props.instanceId
+            ? props.modelOptions
+            : props.getTargetModelOptions?.(targetInstanceId, nextModel);
         const nextDescriptors = getProviderOptionDescriptors({
-          caps: getProviderModelCapabilities(props.models, nextModel, props.provider),
-          selections: props.modelOptions,
+          caps: getProviderModelCapabilities(targetModels, nextModel, targetProvider),
+          selections: targetBaseOptions,
         });
-        const nextReasoningDescriptor = nextDescriptors.find(
-          (descriptor) =>
-            descriptor.type === "select" &&
-            (descriptor.id === "reasoningEffort" || descriptor.id === "effort"),
-        );
+        const nextReasoningDescriptor = nextDescriptors.find(isReasoningSelect);
         if (
-          nextReasoningDescriptor?.type !== "select" ||
+          nextReasoningDescriptor === undefined ||
           !nextReasoningDescriptor.options.some((option) => option.id === reasoning)
         ) {
           return;
@@ -199,6 +221,7 @@ export const ModelReasoningModal = memo(function ModelReasoningModal(
           buildProviderOptionSelectionsFromDescriptors(
             replaceDescriptorCurrentValue(nextDescriptors, nextReasoningDescriptor.id, reasoning),
           ),
+          targetInstanceId,
         );
         props.onSelectionComplete?.();
       }}
