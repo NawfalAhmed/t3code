@@ -3142,6 +3142,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onPromptEdit={editPromptFromTraitsStable}
         onModelReasoningOptionsChange={onModelReasoningOptionsChangeStable}
         providerToggleEnabled={providerToggleEnabled}
+        neonClaudeGridEnabled={settings.composerNeonClaudeGridEnabled}
         providerToggle={composerProviderToggle}
         compatibleRuntimeMode={compatibleRuntimeMode}
         defaultRuntimeMode={props.defaultRuntimeMode}

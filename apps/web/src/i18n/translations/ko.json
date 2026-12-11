@@ -22247,6 +22247,17 @@
   ],
   "165ef803a7aee2ac": "지켜보는 중 섹션을 기본값으로 재설정",
   "4e0836ce43cddb88": "숨기기 접기 대기 지켜보기 풀 리퀘스트 PR 스레드 받은 편지함 사이드바",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-클릭으로 모든 모델 보기"],
+  "e26bbebe4912233d": [
+    ["neon"],
+    ", ",
+    ["opus"],
+    ", ",
+    ["sonnet"],
+    " 중 하나를 사용할 때 세 모델을 하나의 모델 추론 그리드에 함께 표시합니다. ⌘ 또는 Ctrl을 누른 채 클릭하면 기본 모델 선택기가 열립니다."
+  ],
+  "7dbac9a1fcbf9cb0": "Neon, Opus & Sonnet 그리드",
+  "847821a57ad5d34d": "베타 작성기 모델 추론 그리드 gemini neon opus sonnet antigravity claude",
   "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
   "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
   "5fc3618d721529bc": [

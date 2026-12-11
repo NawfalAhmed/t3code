@@ -23531,6 +23531,18 @@
   ],
   "165ef803a7aee2ac": "Bereich „Beobachtet“ zurücksetzen",
   "4e0836ce43cddb88": "ausblenden einklappen warten beobachten Pull Requests Threads Posteingang Seitenleiste",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "-Klick für alle Modelle"],
+  "e26bbebe4912233d": [
+    "Zeigt ",
+    ["neon"],
+    ", ",
+    ["opus"],
+    " und ",
+    ["sonnet"],
+    " gemeinsam in einem Modell- und Reasoning-Raster an, wenn eines davon ausgewählt ist. Halte beim Klicken ⌘ oder Ctrl gedrückt, um die normale Modellauswahl zu öffnen."
+  ],
+  "7dbac9a1fcbf9cb0": "Neon-, Opus- & Sonnet-Raster",
+  "847821a57ad5d34d": "beta eingabefeld modell reasoning raster gemini neon opus sonnet antigravity claude",
   "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
   "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
   "5fc3618d721529bc": [

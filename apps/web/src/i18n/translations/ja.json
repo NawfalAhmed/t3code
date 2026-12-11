@@ -22420,6 +22420,17 @@
   ],
   "165ef803a7aee2ac": "監視中セクションを既定値に戻す",
   "4e0836ce43cddb88": "非表示 折りたたみ 待機 監視 プルリクエスト PR スレッド 受信トレイ サイドバー",
+  "f3768c8d3b330cef": [["label"], " · ", ["key"], "+クリックですべてのモデルを表示"],
+  "e26bbebe4912233d": [
+    ["neon"],
+    "、",
+    ["opus"],
+    "、",
+    ["sonnet"],
+    "のいずれかを選択しているとき、3つすべてを1つのモデル推論グリッドにまとめて表示します。⌘またはCtrlを押しながらクリックすると通常のモデルピッカーが開きます。"
+  ],
+  "7dbac9a1fcbf9cb0": "Neon・Opus・Sonnet グリッド",
+  "847821a57ad5d34d": "ベータ コンポーザー モデル 推論 グリッド gemini neon opus sonnet antigravity claude",
   "1d5a7c3c3031ba6b": [["window"], " ", ["percent"], "% left"],
   "82a5b457c1eef420": [["window"], " ", ["percent"], "% left, resets ", ["reset"]],
   "5fc3618d721529bc": [
