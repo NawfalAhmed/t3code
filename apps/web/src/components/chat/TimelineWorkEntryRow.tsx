@@ -28,15 +28,25 @@ import {
   turnItemDetailRevision,
   turnItemNeedsDetailFetch,
 } from "@t3tools/client-runtime/work-log/item-detail";
+import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
 import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  memo,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   workEntryDisplayIndicatesToolFailure,
   workEntrySignalsSevereFailure,
   workLogEntryIsToolLike,
 } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
+import { AssistantCitationEmbed } from "./AssistantCitationChip";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { workGroupImageGallery } from "./markdownImageGallery";
@@ -926,6 +936,7 @@ function QuestionAnswerHistory({
         const answerText = getQuestionAnswerText(
           answer.answers[questionId],
           questions?.find((question) => question.id === questionId),
+          { preserveCitations: true },
         );
         return (
           <div key={questionId} className="space-y-1">
@@ -934,9 +945,7 @@ function QuestionAnswerHistory({
                 {answer.questionTextById[questionId]}
               </p>
             ) : null}
-            {answerText ? (
-              <p className="ms-3 whitespace-pre-wrap text-sm text-muted-foreground">{answerText}</p>
-            ) : null}
+            {answerText ? <QuestionAnswerBody text={answerText} /> : null}
             <div className="flex flex-wrap gap-2">
               {(answer.attachmentsByQuestionId[questionId] ?? []).map((attachment) => {
                 const url = urls[attachments.indexOf(attachment)];
@@ -965,6 +974,38 @@ function QuestionAnswerHistory({
         );
       })}
     </div>
+  );
+}
+
+function QuestionAnswerBody({ text }: { readonly text: string }) {
+  const parts: ReactNode[] = [];
+  const contentEnd = text.trimEnd().length;
+  let cursor = 0;
+  for (const { citation, start, end } of collectAssistantCitations(text)) {
+    const before = text.slice(cursor, start).trimEnd();
+    parts.push(
+      cursor === 0 ? before : before.trimStart(),
+      <AssistantCitationEmbed
+        key={start}
+        citation={citation}
+        leading={cursor === 0 && before.length === 0}
+        trailing={end === contentEnd}
+      />,
+    );
+    cursor = end;
+  }
+  return (
+    <p
+      className={cn(
+        "ms-3 whitespace-pre-wrap text-sm",
+        cursor === 0
+          ? "text-muted-foreground"
+          : "rounded-2xl bg-message p-3 text-message-foreground",
+      )}
+    >
+      {parts}
+      {cursor === 0 ? text : text.slice(cursor).trimStart()}
+    </p>
   );
 }
 
