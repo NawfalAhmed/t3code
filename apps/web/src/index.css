@@ -1655,6 +1655,13 @@ html[data-theme-id] [data-chat-header] [data-toolbar-control] {
   color: var(--contrast-toolbar-control-foreground);
 }
 
+/* The quick-open app icons sit beside the panel toggles, so they stay ghost too. */
+html[data-theme-id] [data-quick-open-controls] [data-slot="button"],
+html[data-theme-id] [data-quick-open-controls] [data-slot="tooltip-trigger"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 /* The panel layout toggles stay ghost: they render both inside the header and
    in the titlebar strip, so filling them would make them change appearance as
    the panel opens. They only take the themed foreground; hover and pressed

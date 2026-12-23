@@ -145,6 +145,13 @@ export const EDITORS = [
     launchStyle: "line-column",
     jetbrainsProductCode: "WS",
   },
+  { id: "sublime-text", label: "Sublime Text", commands: ["subl"], launchStyle: "direct-path" },
+  {
+    id: "sublime-merge",
+    label: "Sublime Merge",
+    commands: ["smerge"],
+    launchStyle: "direct-path",
+  },
   { id: "file-manager", label: "File Manager", commands: null, launchStyle: "direct-path" },
   { id: "devin", label: "Devin", commands: ["devin-desktop"], launchStyle: "goto" },
 ] as const satisfies ReadonlyArray<EditorDefinition>;

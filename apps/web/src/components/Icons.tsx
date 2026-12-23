@@ -1,5 +1,8 @@
 import React, { type ReactNode, type SVGProps, useId } from "react";
 import { cn } from "~/lib/utils";
+import finderIconUrl from "./appIcons/finder.png";
+import sublimeMergeIconUrl from "./appIcons/sublime-merge.png";
+import sublimeTextIconUrl from "./appIcons/sublime-text.png";
 export type Icon = React.FC<SVGProps<SVGSVGElement>>;
 
 export const UltrafastIcon: Icon = (props) => (
@@ -9,21 +12,18 @@ export const UltrafastIcon: Icon = (props) => (
   </svg>
 );
 
-export const FinderIcon: Icon = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" {...props}>
-    <rect x="2" y="2" width="20" height="20" rx="4" fill="#36A9F5" />
-    <path
-      d="M13 2h5a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-6c-1-4-1-7 0-10H9c0-4 2-8 4-10Z"
-      fill="#D9F1FF"
-    />
-    <path
-      d="M7 7v2m10-2v2M6 15c3 3 9 3 12 0"
-      stroke="#163A59"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+// macOS app icons, extracted from each app's bundle.
+const appIcon =
+  (src: string): Icon =>
+  (props) => (
+    <svg viewBox="0 0 24 24" fill="none" {...props}>
+      <image href={src} width="24" height="24" />
+    </svg>
+  );
+
+export const FinderIcon = appIcon(finderIconUrl);
+export const SublimeTextIcon = appIcon(sublimeTextIconUrl);
+export const SublimeMergeIcon = appIcon(sublimeMergeIconUrl);
 
 export const FileExplorerIcon: Icon = (props) => (
   <svg viewBox="0 0 24 24" fill="none" {...props}>

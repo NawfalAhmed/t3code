@@ -388,6 +388,7 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useRemoteOpenState } from "~/remoteOpen";
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
+import { QuickOpenControls } from "./chat/QuickOpenControls";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
 import {
   PanelLayoutControls,
@@ -4182,6 +4183,15 @@ export default function ChatView(props: ChatViewProps) {
                 ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              trailingControls={
+                showOpenInPicker && !embedded ? (
+                  <QuickOpenControls
+                    environmentId={openInEnvironmentId}
+                    availableEditors={availableEditors}
+                    cwd={gitCwd}
+                  />
+                ) : null
+              }
             />
           </header>
         )}
